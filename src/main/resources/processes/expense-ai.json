@@ -1,0 +1,16 @@
+{
+  "key": "expense-ai",
+  "name": "智能报销审批",
+  "form": [
+    { "key": "amount", "label": "报销金额（元）", "type": "number", "required": true, "min": 0, "placeholder": "例如 100" }
+  ],
+  "startNodeId": "start",
+  "nodes": [
+    { "id": "start", "name": "提交报销", "type": "START", "next": "aiCheck" },
+    { "id": "aiCheck", "name": "AI 自动审批", "type": "AI",
+      "prompt": "判断报销金额是否在合理范围内，是否予以通过",
+      "next": "end", "escalateTo": "manager", "minConfidence": 0.7 },
+    { "id": "manager", "name": "人工复核", "type": "APPROVAL", "assignee": "manager", "next": "end" },
+    { "id": "end", "name": "结束", "type": "END", "next": null }
+  ]
+}

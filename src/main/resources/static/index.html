@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MiniFlow · 审批工作台</title>
+    <style>
+        :root {
+            --bg: #f4f6fb;
+            --card: #ffffff;
+            --text: #0f172a;
+            --muted: #64748b;
+            --line: #e7ebf3;
+            --primary: #4f46e5;
+            --primary-d: #4338ca;
+            --primary-soft: #eef2ff;
+            --ok: #16a34a;
+            --warn: #f59e0b;
+            --danger: #ef4444;
+            --shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 10px 30px rgba(16, 24, 40, .06);
+            --radius: 16px;
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+            font-size: 14px;
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased
+        }
+
+        header {
+            background: linear-gradient(120deg, #4f46e5, #6366f1 55%, #818cf8);
+            color: #fff;
+            padding: 18px 28px;
+            box-shadow: 0 6px 20px rgba(79, 70, 229, .25)
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 19px;
+            font-weight: 700
+        }
+
+        .brand .logo {
+            width: 30px;
+            height: 30px;
+            border-radius: 9px;
+            background: rgba(255, 255, 255, .2);
+            display: grid;
+            place-items: center;
+            font-size: 16px
+        }
+
+        .brand small {
+            font-weight: 400;
+            opacity: .85;
+            font-size: 13px
+        }
+
+        main {
+            max-width: 1120px;
+            margin: 22px auto 48px;
+            padding: 0 20px;
+            display: grid;
+            grid-template-columns:1fr 1fr;
+            gap: 18px
+        }
+
+        .full {
+            grid-column: 1/-1
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            padding: 20px;
+            box-shadow: var(--shadow)
+        }
+
+        .card h2 {
+            font-size: 15px;
+            margin: 0 0 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px
+        }
+
+        .card h2 .ico {
+            width: 22px;
+            height: 22px;
+            border-radius: 7px;
+            background: var(--primary-soft);
+            color: var(--primary);
+            display: grid;
+            place-items: center;
+            font-size: 13px
+        }
+
+        label {
+            display: block;
+            font-size: 13px;
+            color: #374151;
+            margin: 14px 0 6px;
+            font-weight: 600
+        }
+
+        label .req {
+            color: var(--danger);
+            margin-left: 2px
+        }
+
+        input, textarea, select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #d7ddea;
+            border-radius: 10px;
+            font-size: 14px;
+            background: #fff;
+            color: var(--text);
+            transition: .15s
+        }
+
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, .14)
+        }
+
+        textarea {
+            resize: vertical
+        }
+
+        .field.invalid input, .field.invalid textarea, .field.invalid select {
+            border-color: var(--danger);
+            box-shadow: 0 0 0 3px rgba(239, 68, 68, .13)
+        }
+
+        .field .err {
+            display: none;
+            color: var(--danger);
+            font-size: 12px;
+            margin-top: 5px;
+            font-weight: 500
+        }
+
+        .field.invalid .err {
+            display: block
+        }
+
+        button {
+            cursor: pointer;
+            border: none;
+            border-radius: 10px;
+            padding: 10px 16px;
+            font-size: 14px;
+            font-weight: 600;
+            background: var(--primary);
+            color: #fff;
+            transition: .15s
+        }
+
+        button:hover {
+            background: var(--primary-d);
+            transform: translateY(-1px)
+        }
+
+        button:active {
+            transform: none
+        }
+
+        button.ghost {
+            background: #eef1f7;
+            color: #374151
+        }
+
+        button.ghost:hover {
+            background: #e3e8f2
+        }
+
+        button.danger {
+            background: var(--danger)
+        }
+
+        button.danger:hover {
+            background: #dc2626
+        }
+
+        button.sm {
+            padding: 6px 12px;
+            font-size: 12.5px;
+            border-radius: 8px
+        }
+
+        .primary-btn {
+            background: linear-gradient(120deg, var(--primary), var(--primary-2, #6366f1));
+            width: 100%;
+            margin-top: 16px
+        }
+
+        .row {
+            display: flex;
+            gap: 10px;
+            align-items: flex-end
+        }
+
+        .row > * {
+            flex: 1
+        }
+
+        .muted {
+            color: var(--muted);
+            font-size: 12.5px
+        }
+
+        .chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 8px
+        }
+
+        .chip-btn {
+            font-size: 12px;
+            color: #4338ca;
+            background: var(--primary-soft);
+            border: 1px solid #dbe0ff;
+            border-radius: 999px;
+            padding: 3px 10px;
+            cursor: pointer;
+            transition: .15s
+        }
+
+        .chip-btn:hover {
+            background: #e0e5ff
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13.5px
+        }
+
+        th, td {
+            text-align: left;
+            padding: 10px 8px;
+            border-bottom: 1px solid #f0f2f7
+        }
+
+        th {
+            color: var(--muted);
+            font-weight: 600;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: .03em
+        }
+
+        tr:hover td {
+            background: #fafbff
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600
+        }
+
+        .badge .dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            display: inline-block
+        }
+
+        .badge.RUNNING {
+            background: #fef3c7;
+            color: #92400e
+        }
+
+        .badge.RUNNING .dot {
+            background: var(--warn)
+        }
+
+        .badge.APPROVED {
+            background: #dcfce7;
+            color: #166534
+        }
+
+        .badge.APPROVED .dot {
+            background: var(--ok)
+        }
+
+        .badge.REJECTED {
+            background: #fee2e2;
+            color: #991b1b
+        }
+
+        .badge.REJECTED .dot {
+            background: var(--danger)
+        }
+
+        .avatar {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--primary-soft);
+            color: var(--primary);
+            display: inline-grid;
+            place-items: center;
+            font-size: 11px;
+            font-weight: 700;
+            margin-right: 6px;
+            vertical-align: middle
+        }
+
+        .empty {
+            padding: 26px;
+            text-align: center;
+            color: var(--muted);
+            font-size: 13px;
+            border: 1px dashed #dfe4ee;
+            border-radius: 12px;
+            background: #fbfcff
+        }
+
+        #msg {
+            position: fixed;
+            top: 18px;
+            right: 18px;
+            padding: 11px 18px;
+            border-radius: 11px;
+            color: #fff;
+            display: none;
+            font-size: 13.5px;
+            font-weight: 600;
+            box-shadow: var(--shadow);
+            z-index: 20
+        }
+
+        #msg.ok {
+            background: var(--ok);
+            display: block
+        }
+
+        #msg.err {
+            background: var(--danger);
+            display: block
+        }
+
+        .graph-wrap {
+            overflow-x: auto;
+            margin: 6px 0 4px;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 14px;
+            background: linear-gradient(180deg, #fbfcff, #f7f9ff)
+        }
+
+        .legend {
+            font-size: 12px;
+            color: var(--muted);
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap
+        }
+
+        .legend i {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 4px;
+            margin: 0 5px 0 14px;
+            vertical-align: middle;
+            border: 1.5px solid
+        }
+
+        .timeline {
+            list-style: none;
+            margin: 8px 0 0;
+            padding: 0
+        }
+
+        .timeline li {
+            position: relative;
+            padding: 8px 0 8px 22px;
+            border-left: 2px solid #eef1f7;
+            margin-left: 6px
+        }
+
+        .timeline li:before {
+            content: "";
+            position: absolute;
+            left: -6px;
+            top: 14px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--primary);
+            box-shadow: 0 0 0 3px #eef2ff
+        }
+
+        .timeline .dec {
+            font-weight: 700
+        }
+
+        .dec.APPROVE {
+            color: var(--ok)
+        }
+
+        .dec.REJECT {
+            color: var(--danger)
+        }
+
+        .detail-head {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 8px
+        }
+
+        .divider {
+            height: 1px;
+            background: var(--line);
+            margin: 16px 0
+        }
+
+        .tabs {
+            display: flex;
+            gap: 8px;
+            margin: 4px 0 14px;
+            flex-wrap: wrap
+        }
+
+        .tab {
+            font-size: 12.5px;
+            color: #475569;
+            background: #eef1f7;
+            border: 1px solid transparent;
+            border-radius: 999px;
+            padding: 5px 12px;
+            cursor: pointer;
+            user-select: none;
+            transition: .15s
+        }
+
+        .tab:hover {
+            background: #e3e8f2
+        }
+
+        .tab.active {
+            background: var(--primary);
+            color: #fff
+        }
+
+        .tab b {
+            font-weight: 700;
+            margin-left: 2px;
+            opacity: .85
+        }
+
+        .pager {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 12px;
+            margin-top: 14px
+        }
+
+        .pager button[disabled] {
+            opacity: .45;
+            cursor: not-allowed;
+            transform: none;
+            background: #eef1f7
+        }
+
+        @media (max-width: 820px) {
+            main {
+                grid-template-columns:1fr
+            }
+        }
+    </style>
+</head>
+<body>
+<header>
+    <div class="brand"><span class="logo">◈</span> MiniFlow <small>· 审批工作台</small></div>
+</header>
+<div id="msg"></div>
+
+<main>
+    <section class="card">
+        <h2><span class="ico">＋</span>发起申请</h2>
+        <label>申请类型</label>
+        <select id="processKey"></select>
+        <label>申请人</label>
+        <input id="applicant" placeholder="请输入姓名" value="zhangsan">
+        <div id="formFields"></div>
+        <button class="primary-btn" onclick="startProcess()">提交申请</button>
+    </section>
+
+    <section class="card">
+        <h2><span class="ico">✓</span>待办任务</h2>
+        <div class="row">
+            <div>
+                <label>办理人</label>
+                <input id="assignee" value="manager" placeholder="姓名 / 角色">
+            </div>
+            <button class="ghost" onclick="loadTasks()">查询</button>
+        </div>
+        <div class="chips" id="roleChips"></div>
+        <div id="taskList" style="margin-top:12px"></div>
+    </section>
+
+    <section class="card full">
+        <h2><span class="ico">≡</span>我的申请
+            <button class="ghost sm" style="margin-left:auto" onclick="loadInstances()">刷新</button>
+        </h2>
+        <div class="tabs" id="statusTabs"></div>
+        <div id="instanceList"></div>
+        <div id="detail"></div>
+    </section>
+</main>
+
+<script>
+    const api = (p, o) => fetch(p, o).then(async r => {
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.message || ('HTTP ' + r.status));
+        return d;
+    });
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g,
+        c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+    const STATUS_LABEL = {RUNNING: '进行中', APPROVED: '已通过', REJECTED: '已驳回'};
+    const badge = s => `<span class="badge ${s}"><span class="dot"></span>${STATUS_LABEL[s] || s}</span>`;
+    const initials = s => esc((s || '?').slice(0, 1).toUpperCase());
+
+    let PROCESSES = {};
+    let currentDetailId = null;
+
+    function toast(text, ok = true) {
+        const el = document.getElementById('msg');
+        el.textContent = text;
+        el.className = ok ? 'ok' : 'err';
+        clearTimeout(el._t);
+        el._t = setTimeout(() => el.className = '', 2600);
+    }
+
+    async function loadProcesses() {
+        try {
+            const list = await api('/api/processes');
+            PROCESSES = Object.fromEntries(list.map(p => [p.key, p]));
+            const sel = document.getElementById('processKey');
+            sel.innerHTML = list.map(p => `<option value="${p.key}">${esc(p.name)}</option>`).join('');
+            sel.onchange = renderForm;
+            renderForm();
+        } catch (e) {
+            toast(e.message, false);
+        }
+    }
+
+    function renderForm() {
+        const key = document.getElementById('processKey').value;
+        const p = PROCESSES[key];
+        const box = document.getElementById('formFields');
+        const fields = (p && p.form) || [];
+        if (!fields.length) {
+            box.innerHTML = '<p class="muted" style="margin-top:14px">该流程无需额外信息，直接提交即可。</p>';
+            return;
+        }
+        box.innerHTML = fields.map(f => {
+            const id = 'f_' + f.key;
+            const req = f.required ? '<span class="req">*</span>' : '';
+            const ph = f.placeholder ? ` placeholder="${esc(f.placeholder)}"` : '';
+            const dv = f.defaultValue != null ? esc(f.defaultValue) : '';
+            let input;
+            if (f.type === 'textarea') input = `<textarea id="${id}" rows="2"${ph}>${dv}</textarea>`;
+            else if (f.type === 'select') {
+                const opts = (f.options || []).map(o => `<option>${esc(o)}</option>`).join('');
+                input = `<select id="${id}">${opts}</select>`;
+            } else {
+                const type = f.type === 'number' ? 'number' : (f.type === 'date' ? 'date' : 'text');
+                const min = f.min != null ? ` min="${f.min}"` : '', max = f.max != null ? ` max="${f.max}"` : '';
+                input = `<input id="${id}" type="${type}"${ph}${min}${max} value="${dv}">`;
+            }
+            return `<div class="field" data-key="${esc(f.key)}"><label>${esc(f.label)}${req}</label>${input}` +
+                `<div class="err" id="e_${esc(f.key)}"></div></div>`;
+        }).join('');
+    }
+
+    function collectVariables() {
+        const key = document.getElementById('processKey').value;
+        const fields = (PROCESSES[key] && PROCESSES[key].form) || [];
+        const vars = {};
+        let firstInvalid = null;
+        for (const f of fields) {
+            const fieldEl = document.querySelector(`.field[data-key="${f.key}"]`);
+            const el = document.getElementById('f_' + f.key);
+            const errEl = document.getElementById('e_' + f.key);
+            const v = el ? el.value.trim() : '';
+            let msg = '';
+            if (v === '') {
+                if (f.required) msg = '此项为必填';
+            } else if (f.type === 'number' && isNaN(Number(v))) msg = '请输入有效数字';
+            else if (f.type === 'number' && f.min != null && Number(v) < f.min) msg = '不能小于 ' + f.min;
+            if (msg) {
+                if (fieldEl) fieldEl.classList.add('invalid');
+                if (errEl) errEl.textContent = msg;
+                if (!firstInvalid) firstInvalid = el;
+            } else {
+                if (fieldEl) fieldEl.classList.remove('invalid');
+                if (errEl) errEl.textContent = '';
+                if (v !== '') vars[f.key] = f.type === 'number' ? Number(v) : v;
+            }
+        }
+        if (firstInvalid) {
+            firstInvalid.focus();
+            if (firstInvalid.scrollIntoView) firstInvalid.scrollIntoView({behavior: 'smooth', block: 'center'});
+            throw new Error('请完善表单中标红的必填项');
+        }
+        return vars;
+    }
+
+    async function startProcess() {
+        const key = document.getElementById('processKey').value;
+        let variables;
+        try {
+            variables = collectVariables();
+        } catch (e) {
+            toast(e.message, false);
+            return;
+        }
+        try {
+            const inst = await api('/api/processes/' + encodeURIComponent(key) + '/start', {
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    businessKey: 'NO-' + Math.floor(Math.random() * 100000),
+                    applicant: document.getElementById('applicant').value || '匿名', variables
+                })
+            });
+            toast('已提交，单号 ' + inst.businessKey);
+            loadInstances();
+        } catch (e) {
+            toast(e.message, false);
+        }
+    }
+
+    function setAssignee(role) {
+        document.getElementById('assignee').value = role;
+        loadTasks();
+    }
+
+    async function renderRoles() {
+        try {
+            const roles = await api('/api/assignees');
+            document.getElementById('roleChips').innerHTML =
+                roles.map(r => `<span class="chip-btn" onclick="setAssignee('${esc(r)}')">${esc(r)}</span>`).join('');
+        } catch (e) { /* 角色列表加载失败不影响主流程 */
+        }
+    }
+
+    async function loadTasks() {
+        const assignee = document.getElementById('assignee').value;
+        const box = document.getElementById('taskList');
+        try {
+            const tasks = await api('/api/tasks?assignee=' + encodeURIComponent(assignee));
+            if (!tasks.length) {
+                box.innerHTML = '<div class="empty">暂无待办</div>';
+                return;
+            }
+            box.innerHTML = '<table><tr><th>审批节点</th><th>创建时间</th><th style="text-align:right">操作</th></tr>' +
+                tasks.map(t => `<tr>
+          <td><span class="avatar">${initials(t.nodeName)}</span>${esc(t.nodeName)}</td>
+          <td class="muted">${new Date(t.createdAt).toLocaleString()}</td>
+          <td style="text-align:right">
+            <button class="sm" onclick="complete('${t.id}','APPROVE')">通过</button>
+            <button class="sm danger" onclick="complete('${t.id}','REJECT')">驳回</button>
+          </td></tr>`).join('') + '</table>';
+        } catch (e) {
+            toast(e.message, false);
+        }
+    }
+
+    async function complete(taskId, decision) {
+        const comment = prompt(decision === 'APPROVE' ? '审批意见（可留空）' : '驳回原因', '');
+        if (comment === null) return;
+        try {
+            await api('/api/tasks/' + taskId + '/complete', {
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    operator: document.getElementById('assignee').value,
+                    decision, comment, idempotencyKey: 'ui-' + taskId + '-' + decision
+                })
+            });
+            toast(decision === 'APPROVE' ? '已通过' : '已驳回');
+            loadTasks();
+            loadInstances();
+            if (currentDetailId) loadDetail(currentDetailId);
+        } catch (e) {
+            toast(e.message, false);
+        }
+    }
+
+    let allInstances = [];
+    let instFilter = 'ALL';
+    let instPage = 1;
+    const PAGE_SIZE = 8;
+
+    async function loadInstances() {
+        try {
+            allInstances = await api('/api/instances');
+        } catch (e) {
+            toast(e.message, false);
+            return;
+        }
+        renderInstances();
+    }
+
+    function renderInstances() {
+        renderTabs();
+        const list = instFilter === 'ALL' ? allInstances : allInstances.filter(i => i.status === instFilter);
+        const total = list.length;
+        const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+        instPage = Math.min(Math.max(1, instPage), pages);
+        const start = (instPage - 1) * PAGE_SIZE;
+        const box = document.getElementById('instanceList');
+        if (!total) {
+            box.innerHTML = '<div class="empty">暂无申请</div>';
+            return;
+        }
+        box.innerHTML = '<table><tr><th>单号</th><th>类型</th><th>申请人</th><th>状态</th><th></th></tr>' +
+            list.slice(start, start + PAGE_SIZE).map(i => `<tr>
+        <td><b>${esc(i.businessKey)}</b></td>
+        <td>${esc(i.processName)}</td>
+        <td><span class="avatar">${initials(i.applicant)}</span>${esc(i.applicant)}</td>
+        <td>${badge(i.status)}</td>
+        <td style="text-align:right"><button class="ghost sm" onclick="loadDetail('${i.id}')">详情</button></td>
+      </tr>`).join('') + '</table>' +
+            `<div class="pager"><span class="muted">共 ${total} 条 · 第 ${instPage}/${pages} 页</span>
+        <button class="ghost sm" ${instPage <= 1 ? 'disabled' : ''} onclick="gotoPage(${instPage - 1})">上一页</button>
+        <button class="ghost sm" ${instPage >= pages ? 'disabled' : ''} onclick="gotoPage(${instPage + 1})">下一页</button>
+      </div>`;
+    }
+
+    function renderTabs() {
+        const defs = [['ALL', '全部'], ['RUNNING', '进行中'], ['APPROVED', '已通过'], ['REJECTED', '已驳回']];
+        const count = k => k === 'ALL' ? allInstances.length : allInstances.filter(i => i.status === k).length;
+        document.getElementById('statusTabs').innerHTML = defs.map(([k, label]) =>
+            `<span class="tab ${instFilter === k ? 'active' : ''}" onclick="setFilter('${k}')">${label} <b>${count(k)}</b></span>`).join('');
+    }
+
+    function setFilter(f) {
+        instFilter = f;
+        instPage = 1;
+        renderInstances();
+    }
+
+    function gotoPage(p) {
+        instPage = p;
+        renderInstances();
+    }
+
+    async function loadDetail(id) {
+        currentDetailId = id;
+        try {
+            const d = await api('/api/instances/' + id);
+            const i = d.instance;
+            let graphHtml = '';
+            try {
+                const g = await api('/api/processes/' + encodeURIComponent(i.processKey) + '/graph');
+                graphHtml = renderGraph(g, d);
+            } catch (e) {
+            }
+            const hist = d.history.length
+                ? '<ul class="timeline">' + d.history.map(r => `<li>
+            <span class="dec ${r.decision}">${r.decision === 'APPROVE' ? '通过' : '驳回'}</span>
+            · <b>${esc(r.nodeName)}</b> · ${esc(r.operator)}
+            ${r.comment ? ' · ' + esc(r.comment) : ''}
+            <span class="muted">（${new Date(r.createdAt).toLocaleString()}）</span></li>`).join('') + '</ul>'
+                : '<p class="muted">暂无审批记录</p>';
+            document.getElementById('detail').innerHTML = `
+        <div class="divider"></div>
+        <div class="detail-head">
+          <b>${esc(i.businessKey)}</b> ${badge(i.status)}
+          <span class="muted">${esc(i.processName)} · 申请人 ${esc(i.applicant)}</span>
+        </div>
+        <h2 style="font-size:13px;margin:14px 0 4px;color:#475569">流程进度</h2>
+        ${graphHtml}
+        <h2 style="font-size:13px;margin:16px 0 4px;color:#475569">审批记录</h2>
+        ${hist}`;
+            document.getElementById('detail').scrollIntoView({behavior: 'smooth', block: 'nearest'});
+        } catch (e) {
+            toast(e.message, false);
+        }
+    }
+
+    // 流程拓扑图（分层布局 + 状态高亮）
+    function renderGraph(graph, detail) {
+        if (!graph || !graph.nodes || !graph.nodes.length) return '<div class="empty">暂无流程图</div>';
+        const nodes = graph.nodes, edges = graph.edges || [];
+        const W = 136, H = 54, GAPX = 74, GAPY = 30, PAD = 22;
+        const pendingIds = new Set((detail.pendingTasks || []).map(t => t.nodeId));
+        const doneIds = new Set((detail.history || []).map(r => r.nodeId));
+        const activeIds = new Set(detail.activeNodeIds || []);
+        const finished = detail.instance.status !== 'RUNNING';
+        const typeById = Object.fromEntries(nodes.map(n => [n.id, n.type]));
+        const rejectionNodeId = (() => {
+            if (detail.instance.status !== 'REJECTED') return null;
+            const rej = (detail.history || []).filter(r => r.decision === 'REJECT');
+            return rej.length ? rej[rej.length - 1].nodeId : null;
+        })();
+
+        const ids = nodes.map(n => n.id), adj = {}, indeg = {};
+        ids.forEach(i => {
+            adj[i] = [];
+            indeg[i] = 0;
+        });
+        edges.forEach(e => {
+            if (adj[e.from]) adj[e.from].push(e.to);
+            if (indeg[e.to] != null) indeg[e.to]++;
+        });
+        const level = {};
+        ids.forEach(i => level[i] = 0);
+        const deg = {...indeg}, q = ids.filter(i => deg[i] === 0), order = [];
+        while (q.length) {
+            const u = q.shift();
+            order.push(u);
+            (adj[u] || []).forEach(v => {
+                if (--deg[v] === 0) q.push(v);
+            });
+        }
+        ids.forEach(i => {
+            if (!order.includes(i)) order.push(i);
+        });
+        order.forEach(u => (adj[u] || []).forEach(v => {
+            level[v] = Math.max(level[v], level[u] + 1);
+        }));
+
+        const cols = {};
+        nodes.forEach(n => {
+            (cols[level[n.id]] = cols[level[n.id]] || []).push(n);
+        });
+        const maxLevel = Math.max(...Object.keys(cols).map(Number), 0);
+        let maxColH = 0;
+        for (let l = 0; l <= maxLevel; l++) {
+            const c = cols[l] || [];
+            maxColH = Math.max(maxColH, c.length * H + Math.max(0, c.length - 1) * GAPY);
+        }
+        const pos = {};
+        for (let l = 0; l <= maxLevel; l++) {
+            const c = cols[l] || [], colH = c.length * H + Math.max(0, c.length - 1) * GAPY;
+            const y0 = PAD + (maxColH - colH) / 2, x = PAD + l * (W + GAPX);
+            c.forEach((n, idx) => {
+                const y = y0 + idx * (H + GAPY);
+                pos[n.id] = {x, y, cx: x + W / 2, cy: y + H / 2};
+            });
+        }
+        const svgW = PAD * 2 + (maxLevel + 1) * W + maxLevel * GAPX, svgH = PAD * 2 + maxColH;
+
+        const stateOf = id => {
+            if (id === rejectionNodeId) return 'rejected';
+            if (pendingIds.has(id)) return 'waiting';
+            if (activeIds.has(id)) return 'active';
+            if (doneIds.has(id)) return 'done';
+            if (finished && typeById[id] === 'END') return 'done';
+            return 'idle';
+        };
+        const COLORS = {
+            waiting: ['#fef3c7', '#f59e0b'], active: ['#dbeafe', '#2563eb'],
+            done: ['#dcfce7', '#16a34a'], rejected: ['#fee2e2', '#dc2626'], idle: ['#f4f6fb', '#c7cfdd']
+        };
+        const TYPE_LABEL = {
+            START: '开始',
+            END: '结束',
+            APPROVAL: '审批',
+            CONDITION: '条件',
+            PARALLEL_FORK: '并行',
+            PARALLEL_JOIN: '汇合',
+            AI: 'AI'
+        };
+
+        let edgeSvg = '';
+        for (const e of edges) {
+            const a = pos[e.from], b = pos[e.to];
+            if (!a || !b) continue;
+            const sx = a.x + W, sy = a.cy, tx = b.x, ty = b.cy, mx = (sx + tx) / 2;
+            edgeSvg += `<path d="M${sx},${sy} C${mx},${sy} ${mx},${ty} ${tx},${ty}" fill="none" stroke="#aab4c6" stroke-width="1.8" marker-end="url(#arrow)"/>`;
+            if (e.label) edgeSvg += `<text x="${mx}" y="${(sy + ty) / 2 - 5}" font-size="10" fill="#b45309" text-anchor="middle">${esc(e.label)}</text>`;
+        }
+        let nodeSvg = '';
+        for (const n of nodes) {
+            const p = pos[n.id];
+            if (!p) continue;
+            const st = stateOf(n.id), [fill, stroke] = COLORS[st];
+            const terminal = n.type === 'START' || n.type === 'END';
+            const rx = terminal ? H / 2 : 12, sw = st === 'idle' ? 1.4 : 2.2;
+            nodeSvg += `<g><rect x="${p.x}" y="${p.y}" width="${W}" height="${H}" rx="${rx}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
+        <text x="${p.cx}" y="${p.cy - 2}" font-size="12.5" font-weight="600" fill="#1e293b" text-anchor="middle">${esc(n.name)}</text>
+        <text x="${p.cx}" y="${p.cy + 14}" font-size="10" fill="#94a3b8" text-anchor="middle">${TYPE_LABEL[n.type] || n.type}</text></g>`;
+        }
+        const legend = `<div class="legend">图例：
+      <i style="background:#fef3c7;border-color:#f59e0b"></i>待办
+      <i style="background:#dbeafe;border-color:#2563eb"></i>进行中
+      <i style="background:#dcfce7;border-color:#16a34a"></i>已完成
+      <i style="background:#fee2e2;border-color:#dc2626"></i>驳回
+      <i style="background:#f4f6fb;border-color:#c7cfdd"></i>未开始</div>`;
+        return `<div class="graph-wrap">${legend}
+      <svg viewBox="0 0 ${svgW} ${svgH}" width="${svgW}" height="${svgH}" xmlns="http://www.w3.org/2000/svg">
+        <defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="7.5" refY="3" orient="auto">
+          <path d="M0,0 L7,3 L0,6 Z" fill="#aab4c6"/></marker></defs>
+        ${edgeSvg}${nodeSvg}</svg></div>`;
+    }
+
+    // 用户开始输入时，清除该字段的红色错误提示
+    document.getElementById('formFields').addEventListener('input', e => {
+        const field = e.target.closest('.field');
+        if (field) {
+            field.classList.remove('invalid');
+            const err = field.querySelector('.err');
+            if (err) err.textContent = '';
+        }
+    });
+
+    renderRoles();
+    loadProcesses();
+    loadInstances();
+    loadTasks();
+</script>
+</body>
+</html>

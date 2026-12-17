@@ -1,0 +1,12 @@
+# 零依赖演示 / 自动化测试用：内存库 H2，无需安装任何数据库。
+# 启用方式：--spring.profiles.active=h2 （测试里用 @ActiveProfiles("h2")）
+spring:
+  datasource:
+    url: jdbc:h2:mem:miniflow;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  h2:
+    console:
+      enabled: true
+      path: /h2-console

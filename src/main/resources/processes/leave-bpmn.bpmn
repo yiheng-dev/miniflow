@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             xmlns:camunda="http://camunda.org/schema/1.0/bpmn"
+             xmlns:miniflow="http://miniflow/form"
+             targetNamespace="http://miniflow">
+  <process id="leave-bpmn" name="请假审批（BPMN 条件分支）">
+    <!-- 可选扩展：给 BPMN 流程声明发起表单 -->
+    <extensionElements>
+      <miniflow:formField key="days" label="请假天数" type="number" required="true" min="1" placeholder="例如 5"/>
+      <miniflow:formField key="reason" label="请假事由" type="textarea" required="false" placeholder="例如 回家探亲"/>
+    </extensionElements>
+
+    <startEvent id="start" name="提交申请"/>
+    <userTask id="manager" name="主管审批" camunda:assignee="manager"/>
+    <exclusiveGateway id="check" name="是否超过3天" default="flow-no"/>
+    <userTask id="hr" name="HR审批" camunda:assignee="hr"/>
+    <endEvent id="end" name="结束"/>
+
+    <sequenceFlow id="flow-1" sourceRef="start" targetRef="manager"/>
+    <sequenceFlow id="flow-2" sourceRef="manager" targetRef="check"/>
+    <!-- 带条件表达式的出边 → true 分支 -->
+    <sequenceFlow id="flow-3" sourceRef="check" targetRef="hr">
+      <conditionExpression>days &gt; 3</conditionExpression>
+    </sequenceFlow>
+    <!-- 默认可达的边（无条件）或 gateway 的 default 属性 → false 分支 -->
+    <sequenceFlow id="flow-no" sourceRef="check" targetRef="end"/>
+    <sequenceFlow id="flow-4" sourceRef="hr" targetRef="end"/>
+  </process>
+</definitions>

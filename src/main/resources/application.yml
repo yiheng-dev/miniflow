@@ -1,0 +1,34 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: miniflow
+  # 默认使用 MySQL（见 application-mysql.yml）。
+  # 想零依赖秒开演示 / 跑测试：用 h2 profile（见 application-h2.yml）。
+  profiles:
+    default: mysql
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  # Spring AI（OpenAI 或兼容网关）。默认用占位凭据保证无 key 也能启动；
+  # 仅在 miniflow.ai.provider=spring-ai 时才会真正调用模型。
+  ai:
+    openai:
+      api-key: ${OPENAI_API_KEY:demo-key-not-configured}
+      base-url: ${OPENAI_BASE_URL:https://api.openai.com}
+      chat:
+        options:
+          model: ${OPENAI_MODEL:gpt-4o-mini}
+
+miniflow:
+  ai:
+    # heuristic：离线启发式（默认，无需联网）；spring-ai：调用大模型
+    provider: ${MINIFLOW_AI_PROVIDER:heuristic}
+#    provider: ${MINIFLOW_AI_PROVIDER:spring-ai}
+
+logging:
+  level:
+    com.miniflow: INFO
+    org.hibernate.SQL: WARN

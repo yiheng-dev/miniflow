@@ -1,0 +1,17 @@
+{
+  "key": "expense-parallel",
+  "name": "报销并行审批",
+  "form": [
+    { "key": "amount", "label": "报销金额（元）", "type": "number", "required": true, "min": 0, "placeholder": "例如 800" }
+  ],
+  "startNodeId": "start",
+  "nodes": [
+    { "id": "start", "name": "提交报销", "type": "START", "next": "manager" },
+    { "id": "manager", "name": "经理审批", "type": "APPROVAL", "assignee": "manager", "next": "fork" },
+    { "id": "fork", "name": "并行会审", "type": "PARALLEL_FORK", "nexts": ["finance", "audit"] },
+    { "id": "finance", "name": "财务审批", "type": "APPROVAL", "assignee": "finance", "next": "join" },
+    { "id": "audit", "name": "审计复核", "type": "APPROVAL", "assignee": "audit", "next": "join" },
+    { "id": "join", "name": "并行汇合", "type": "PARALLEL_JOIN", "next": "end" },
+    { "id": "end", "name": "结束", "type": "END", "next": null }
+  ]
+}

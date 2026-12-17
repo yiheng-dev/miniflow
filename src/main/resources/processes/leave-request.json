@@ -1,0 +1,16 @@
+{
+  "key": "leave-request",
+  "name": "请假审批流程",
+  "form": [
+    { "key": "days", "label": "请假天数", "type": "number", "required": true, "min": 1, "placeholder": "例如 5" },
+    { "key": "reason", "label": "请假事由", "type": "textarea", "required": true, "placeholder": "例如 回家探亲" }
+  ],
+  "startNodeId": "start",
+  "nodes": [
+    { "id": "start", "name": "发起申请", "type": "START", "next": "manager" },
+    { "id": "manager", "name": "主管审批", "type": "APPROVAL", "assignee": "manager", "next": "checkDays" },
+    { "id": "checkDays", "name": "是否超过3天", "type": "CONDITION", "expression": "days > 3", "nextOnTrue": "hr", "nextOnFalse": "end" },
+    { "id": "hr", "name": "HR审批", "type": "APPROVAL", "assignee": "hr", "next": "end" },
+    { "id": "end", "name": "结束", "type": "END", "next": null }
+  ]
+}

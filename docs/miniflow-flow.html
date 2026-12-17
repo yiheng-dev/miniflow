@@ -1,0 +1,3633 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon"
+          href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Cpath d='M16 7l7 9-7 9-7-9z' fill='white'/%3E%3C/svg%3E">
+    <title>MiniFlow 全流程可视化 · 一条申请进来之后</title>
+    <style>
+        :root {
+            --bg: #f4f6fb;
+            --card: #ffffff;
+            --ink: #0f172a;
+            --muted: #64748b;
+            --line: #e6e9f2;
+            --primary: #4f46e5;
+            --primary2: #6366f1;
+            --soft: #eef2ff;
+            --ok: #16a34a;
+            --ok-soft: #dcfce7;
+            --warn: #d97706;
+            --warn-soft: #fef3c7;
+            --blue: #2563eb;
+            --blue-soft: #dbeafe;
+            --danger: #dc2626;
+            --danger-soft: #fee2e2;
+            --violet: #7c3aed;
+            --violet-soft: #ede9fe;
+            --radius: 14px;
+            --shadow: 0 1px 2px rgba(16, 24, 40, .03), 0 8px 24px rgba(16, 24, 40, .045);
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        html {
+            scroll-behavior: smooth
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--ink);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+            font-size: 14px;
+            line-height: 1.55;
+            -webkit-font-smoothing: antialiased
+        }
+
+        code, pre, .mono {
+            font-family: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace
+        }
+
+        code {
+            background: #f1f4fa;
+            border: 1px solid #e5eaf4;
+            border-radius: 5px;
+            padding: 0 4px;
+            font-size: 12px;
+            color: #3730a3
+        }
+
+        button {
+            font-family: inherit
+        }
+
+        /* ---------- header ---------- */
+        .top {
+            background: linear-gradient(120deg, #4f46e5, #6366f1 55%, #8b5cf6);
+            color: #fff;
+            padding: 20px 26px 22px
+        }
+
+        .top-in {
+            max-width: 1500px;
+            margin: 0 auto;
+            display: flex;
+            gap: 20px;
+            justify-content: space-between;
+            align-items: flex-end;
+            flex-wrap: wrap
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: .3px
+        }
+
+        .logo {
+            width: 32px;
+            height: 32px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, .18);
+            display: grid;
+            place-items: center;
+            font-size: 17px
+        }
+
+        .brand small {
+            font-size: 13px;
+            font-weight: 500;
+            opacity: .85;
+            margin-left: 4px
+        }
+
+        .lead {
+            font-size: 13.5px;
+            opacity: .92;
+            margin: 8px 0 0;
+            max-width: 740px
+        }
+
+        .lead b {
+            font-weight: 700;
+            color: #fff
+        }
+
+        .pills {
+            display: flex;
+            gap: 7px;
+            flex-wrap: wrap;
+            margin-top: 2px
+        }
+
+        .pill {
+            background: rgba(255, 255, 255, .15);
+            border: 1px solid rgba(255, 255, 255, .25);
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            white-space: nowrap
+        }
+
+        /* ---------- layout ---------- */
+        .wrap {
+            max-width: 1500px;
+            margin: 18px auto 8px;
+            padding: 0 20px;
+            display: grid;
+            grid-template-columns:260px minmax(0, 1fr);
+            gap: 18px;
+            align-items: start
+        }
+
+        .rail {
+            position: sticky;
+            top: 12px;
+            max-height: calc(100vh - 24px);
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding-right: 2px
+        }
+
+        .rail::-webkit-scrollbar {
+            width: 6px
+        }
+
+        .rail::-webkit-scrollbar-thumb {
+            background: #d7ddea;
+            border-radius: 99px
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow)
+        }
+
+        main {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            min-width: 0
+        }
+
+        .stage {
+            display: grid;
+            grid-template-columns:minmax(0, 1fr) 358px;
+            gap: 16px;
+            align-items: start
+        }
+
+        .graph-card {
+            grid-column: 1/-1
+        }
+
+        /* ---------- rail ---------- */
+        .rail-head {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            padding: 2px 2px 0
+        }
+
+        #scnList {
+            max-height: calc(100vh - 400px);
+            overflow-y: auto;
+            padding-right: 2px;
+            scrollbar-width: thin
+        }
+
+        #scnList::-webkit-scrollbar {
+            width: 5px
+        }
+
+        #scnList::-webkit-scrollbar-thumb {
+            background: #dde3ee;
+            border-radius: 99px
+        }
+
+        .rail-head h3 {
+            margin: 0;
+            font-size: 13.5px;
+            letter-spacing: .02em
+        }
+
+        .rail-head span {
+            font-size: 11.5px;
+            color: var(--muted)
+        }
+
+        .grp {
+            font-size: 10.5px;
+            font-weight: 700;
+            color: #94a3b8;
+            letter-spacing: .08em;
+            margin: 6px 2px 3px;
+            text-transform: uppercase
+        }
+
+        .grp:first-child {
+            margin-top: 0
+        }
+
+        .scn {
+            display: block;
+            width: 100%;
+            text-align: left;
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            padding: 5px 9px;
+            cursor: pointer;
+            transition: .16s;
+            margin-bottom: 4px
+        }
+
+        .scn:hover {
+            border-color: #c7cdf0;
+            transform: translateX(2px)
+        }
+
+        .scn.on {
+            border-color: var(--primary);
+            background: linear-gradient(180deg, #f7f7ff, #fff);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, .1)
+        }
+
+        .scn .t {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            font-weight: 650;
+            font-size: 12.4px;
+            align-items: center
+        }
+
+        .scn .tag {
+            font-size: 10px;
+            color: #4338ca;
+            background: var(--soft);
+            border: 1px solid #dfe3ff;
+            border-radius: 999px;
+            padding: 0 6px;
+            white-space: nowrap;
+            font-weight: 600
+        }
+
+        .scn .d {
+            font-size: 10.8px;
+            color: var(--muted);
+            margin-top: 1px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis
+        }
+
+        .playbar {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap
+        }
+
+        .btn {
+            border: 1px solid var(--line);
+            background: #fff;
+            border-radius: 9px;
+            padding: 7px 10px;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #334155;
+            cursor: pointer;
+            transition: .15s
+        }
+
+        .btn:hover {
+            background: #f4f6ff;
+            border-color: #c7cdf0
+        }
+
+        .btn.primary {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: #fff
+        }
+
+        .btn.primary:hover {
+            background: #4338ca
+        }
+
+        .btn:disabled {
+            opacity: .4;
+            cursor: not-allowed;
+            transform: none
+        }
+
+        .bar {
+            height: 5px;
+            background: #e9edf7;
+            border-radius: 99px;
+            overflow: hidden;
+            margin-top: 2px
+        }
+
+        .bar i {
+            display: block;
+            height: 100%;
+            width: 0;
+            background: linear-gradient(90deg, var(--primary), #8b5cf6);
+            border-radius: 99px;
+            transition: width .25s
+        }
+
+        .count {
+            font-size: 11.5px;
+            color: var(--muted);
+            display: flex;
+            justify-content: space-between;
+            align-items: center
+        }
+
+        .speedsel {
+            border: 1px solid var(--line);
+            border-radius: 6px;
+            background: #fff;
+            color: #475569;
+            font-size: 11px;
+            padding: 1px 4px;
+            font-family: inherit
+        }
+
+        .focus {
+            background: #fbfcff;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            padding: 8px 10px;
+            font-size: 11.5px;
+            color: #475569
+        }
+
+        .focusbar {
+            background: #eef2ff;
+            border: 1px solid #dfe3ff;
+            border-radius: 12px;
+            padding: 8px 14px;
+            font-size: 12.5px;
+            color: #3730a3;
+            display: flex;
+            gap: 10px;
+            align-items: baseline;
+            flex-wrap: wrap
+        }
+
+        .focusbar b {
+            font-size: 11px;
+            letter-spacing: .05em;
+            color: #6366f1;
+            white-space: nowrap
+        }
+
+        .focus b {
+            display: block;
+            font-size: 11px;
+            color: #94a3b8;
+            letter-spacing: .06em;
+            margin-bottom: 4px;
+            text-transform: uppercase
+        }
+
+        .kbd {
+            font-size: 11px;
+            color: #94a3b8;
+            text-align: center
+        }
+
+        .kbd kbd {
+            background: #fff;
+            border: 1px solid var(--line);
+            border-bottom-width: 2px;
+            border-radius: 4px;
+            padding: 0 4px;
+            font-size: 10.5px;
+            font-family: inherit
+        }
+
+        /* ---------- pipeline ---------- */
+        .pipeline-card {
+            padding: 12px 14px
+        }
+
+        .pipeline {
+            display: flex;
+            align-items: stretch;
+            gap: 6px;
+            overflow-x: auto;
+            scrollbar-width: none
+        }
+
+        .pipeline::-webkit-scrollbar {
+            display: none
+        }
+
+        .p {
+            flex: 1;
+            min-width: 86px;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            padding: 6px 8px;
+            background: #fbfcff;
+            transition: .2s
+        }
+
+        .p b {
+            display: block;
+            font-size: 12px;
+            color: #334155
+        }
+
+        .p span {
+            display: block;
+            font-size: 10.5px;
+            color: #94a3b8;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis
+        }
+
+        .p.on {
+            background: var(--soft);
+            border-color: #c7cdf0;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, .07)
+        }
+
+        .p.on b {
+            color: var(--primary)
+        }
+
+        .arr {
+            display: grid;
+            place-items: center;
+            color: #cbd5e1;
+            font-size: 12px;
+            flex: 0 0 10px
+        }
+
+        /* ---------- graph ---------- */
+        .card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 12px 16px;
+            border-bottom: 1px solid #f0f2f8;
+            font-size: 13px;
+            font-weight: 700
+        }
+
+        .card-head .muted {
+            font-weight: 400
+        }
+
+        .graph-body {
+            padding: 8px 10px 10px
+        }
+
+        .graph {
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            background: radial-gradient(circle at 1px 1px, #e9edf7 1px, transparent 0) 0 0/18px 18px, #fbfcff;
+            padding: 4px
+        }
+
+        .graph svg {
+            display: block;
+            width: 100%;
+            height: auto;
+            max-height: 290px
+        }
+
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+            padding: 9px 4px 2px;
+            font-size: 11.5px;
+            color: var(--muted)
+        }
+
+        .legend i {
+            width: 11px;
+            height: 11px;
+            border-radius: 3.5px;
+            display: inline-block;
+            margin-right: 4px;
+            vertical-align: -1px;
+            border: 1.5px solid
+        }
+
+        .tokenline {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            align-items: center;
+            font-size: 11.5px;
+            color: var(--muted);
+            padding: 4px 4px 0
+        }
+
+        .tk {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            padding: 1px 8px;
+            background: #fff;
+            font-size: 11px
+        }
+
+        .tk.act {
+            border-color: #c7d2fe;
+            color: #3730a3;
+            background: #eef2ff
+        }
+
+        .tk.wait {
+            border-color: #fde68a;
+            color: #92400e;
+            background: #fffbeb
+        }
+
+        .tk b {
+            font-weight: 700
+        }
+
+        /* ---------- step detail ---------- */
+        .step-card {
+            padding: 14px 16px 16px;
+            min-width: 0
+        }
+
+        .step-top {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 6px
+        }
+
+        .stepno {
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: .06em;
+            color: var(--primary);
+            background: var(--soft);
+            border-radius: 6px;
+            padding: 2px 7px
+        }
+
+        .phase {
+            font-size: 11px;
+            color: #475569;
+            background: #f1f4fa;
+            border-radius: 999px;
+            padding: 2px 9px
+        }
+
+        .layer {
+            font-size: 11px;
+            color: #94a3b8
+        }
+
+        .step-title {
+            font-size: 16px;
+            font-weight: 750;
+            line-height: 1.4;
+            margin: 2px 0 8px;
+            letter-spacing: .01em
+        }
+
+        .bullets {
+            display: flex;
+            flex-direction: column
+        }
+
+        .bullet {
+            display: grid;
+            grid-template-columns:66px 1fr;
+            gap: 9px;
+            padding: 6px 0;
+            border-bottom: 1px dashed #eef1f7;
+            font-size: 12.8px;
+            color: #334155
+        }
+
+        .bullet:last-child {
+            border-bottom: none
+        }
+
+        .bk {
+            font-size: 11px;
+            color: #94a3b8;
+            font-weight: 600;
+            padding-top: 1px
+        }
+
+        .bullet code {
+            font-size: 11.5px
+        }
+
+        .ops {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-top: 9px
+        }
+
+        .op {
+            font-size: 10.5px;
+            font-family: Consolas, monospace;
+            border-radius: 6px;
+            padding: 2px 7px;
+            border: 1px solid
+        }
+
+        .op.INSERT {
+            color: #166534;
+            background: #f0fdf4;
+            border-color: #bbf7d0
+        }
+
+        .op.UPDATE {
+            color: #92400e;
+            background: #fffbeb;
+            border-color: #fde68a
+        }
+
+        .op.DELETE {
+            color: #991b1b;
+            background: #fef2f2;
+            border-color: #fecaca
+        }
+
+        .codebox {
+            margin-top: 9px;
+            border: 1px solid var(--line);
+            border-radius: 9px;
+            overflow: hidden;
+            background: #fbfcff
+        }
+
+        .code-label {
+            font-size: 10.5px;
+            color: #64748b;
+            padding: 5px 9px;
+            background: #f1f4fa;
+            border-bottom: 1px solid var(--line);
+            font-family: Consolas, monospace;
+            display: flex;
+            justify-content: space-between;
+            gap: 8px
+        }
+
+        .codebox pre {
+            margin: 0;
+            padding: 9px 10px;
+            font-size: 11.5px;
+            line-height: 1.55;
+            overflow: auto;
+            max-height: 190px;
+            color: #1e293b
+        }
+
+        .empty-step {
+            color: var(--muted);
+            font-size: 13px
+        }
+
+        /* ---------- db ---------- */
+        .db-card {
+            padding: 0;
+            overflow: hidden
+        }
+
+        .db-body {
+            padding: 10px 12px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 11px
+        }
+
+        .db-sec h4 {
+            margin: 0 0 5px;
+            font-size: 11px;
+            letter-spacing: .02em;
+            color: #475569;
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 6px
+        }
+
+        .db-sec h4 span {
+            font-weight: 400;
+            color: #94a3b8;
+            font-size: 10.5px
+        }
+
+        .db-row {
+            border: 1px solid #eef1f7;
+            border-radius: 9px;
+            padding: 7px 8px;
+            background: #fcfdff;
+            font-size: 11.5px
+        }
+
+        .db-row.flash {
+            animation: flash 1.1s ease-out;
+            border-color: #c7d2fe;
+            background: #f7f8ff
+        }
+
+        .db-line {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            flex-wrap: wrap;
+            line-height: 1.6
+        }
+
+        .db-line.muted {
+            color: var(--muted);
+            font-size: 11px
+        }
+
+        .kv {
+            font-family: Consolas, monospace;
+            font-size: 10.5px;
+            background: #f1f4fa;
+            border: 1px solid #e5eaf4;
+            border-radius: 5px;
+            padding: 0 5px;
+            color: #4338ca
+        }
+
+        table.mini {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11px;
+            font-variant-numeric: tabular-nums
+        }
+
+        table.mini th {
+            text-align: left;
+            color: #94a3b8;
+            font-weight: 600;
+            font-size: 10px;
+            padding: 0 4px 3px;
+            border-bottom: 1px solid #eef1f7;
+            letter-spacing: .04em;
+            text-transform: uppercase
+        }
+
+        table.mini td {
+            padding: 4px;
+            border-bottom: 1px solid #f4f6fb;
+            color: #334155;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 96px
+        }
+
+        table.mini tr:last-child td {
+            border-bottom: none
+        }
+
+        table.mini tr.flash td {
+            animation: flash 1.1s ease-out
+        }
+
+        .db-empty {
+            font-size: 11px;
+            color: #b6bfd0;
+            padding: 3px 4px
+        }
+
+        .st {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            border-radius: 999px;
+            padding: 1px 6px;
+            font-size: 10px;
+            font-weight: 700;
+            white-space: nowrap
+        }
+
+        .st i {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: currentColor
+        }
+
+        .st.RUNNING {
+            color: #92400e;
+            background: #fef3c7
+        }
+
+        .st.APPROVED, .st.COMPLETED {
+            color: #166534;
+            background: #dcfce7
+        }
+
+        .st.REJECTED, .st.CANCELLED {
+            color: #991b1b;
+            background: #fee2e2
+        }
+
+        .st.PENDING {
+            color: #92400e;
+            background: #fef3c7
+        }
+
+        .st.ACTIVE {
+            color: #3730a3;
+            background: #e0e7ff
+        }
+
+        .st.WAITING {
+            color: #92400e;
+            background: #fef3c7
+        }
+
+        @keyframes flash {
+            0% {
+                background: #fef9c3
+            }
+            100% {
+                background: transparent
+            }
+        }
+
+        /* ---------- knowledge ---------- */
+        .knowledge {
+            max-width: 1500px;
+            margin: 24px auto 30px;
+            padding: 0 20px;
+            scroll-margin-top: 12px
+        }
+
+        .k-head {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 14px;
+            margin-bottom: 12px;
+            flex-wrap: wrap
+        }
+
+        .k-head h2 {
+            margin: 0;
+            font-size: 18px;
+            letter-spacing: .01em
+        }
+
+        .k-head p {
+            margin: 3px 0 0;
+            color: var(--muted);
+            font-size: 12.5px
+        }
+
+        .ktabs {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap
+        }
+
+        .ktab {
+            border: 1px solid var(--line);
+            background: #fff;
+            border-radius: 999px;
+            padding: 6px 13px;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #475569;
+            cursor: pointer;
+            transition: .15s
+        }
+
+        .ktab:hover {
+            background: #f7f8ff
+        }
+
+        .ktab.on {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: #fff
+        }
+
+        .kpanel {
+            display: none;
+            grid-template-columns:repeat(2, minmax(0, 1fr));
+            gap: 16px
+        }
+
+        .kpanel.on {
+            display: grid
+        }
+
+        .kpanel .full {
+            grid-column: 1/-1
+        }
+
+        .kcard {
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 16px 18px
+        }
+
+        .kcard h3 {
+            margin: 0 0 10px;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 7px
+        }
+
+        .kcard h3 .n {
+            width: 20px;
+            height: 20px;
+            border-radius: 6px;
+            background: var(--soft);
+            color: var(--primary);
+            display: grid;
+            place-items: center;
+            font-size: 11px;
+            font-weight: 800
+        }
+
+        .kcard p {
+            margin: 0 0 8px;
+            font-size: 12.8px;
+            color: #475569
+        }
+
+        .kcard p:last-child {
+            margin-bottom: 0
+        }
+
+        .kcard ul {
+            margin: 6px 0 0;
+            padding-left: 18px;
+            font-size: 12.8px;
+            color: #475569
+        }
+
+        .kcard li {
+            margin: 4px 0
+        }
+
+        .kcard li::marker {
+            color: #a5b4fc
+        }
+
+        table.k {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px
+        }
+
+        table.k th {
+            text-align: left;
+            color: #64748b;
+            font-weight: 600;
+            font-size: 11px;
+            padding: 6px 8px;
+            background: #f8fafe;
+            border-bottom: 1px solid var(--line);
+            letter-spacing: .03em
+        }
+
+        table.k td {
+            padding: 6px 8px;
+            border-bottom: 1px solid #f1f4fa;
+            vertical-align: top;
+            color: #334155
+        }
+
+        table.k tr:last-child td {
+            border-bottom: none
+        }
+
+        table.k td b {
+            color: #1e293b
+        }
+
+        .flow {
+            font-size: 12px;
+            color: #475569;
+            line-height: 1.75;
+            background: #fbfcff;
+            border: 1px solid var(--line);
+            border-radius: 9px;
+            padding: 10px 12px;
+            white-space: pre-wrap;
+            font-family: Consolas, "Microsoft YaHei", monospace
+        }
+
+        .flow em {
+            color: #94a3b8;
+            font-style: normal
+        }
+
+        .kvtable td:first-child {
+            white-space: nowrap;
+            font-weight: 600;
+            color: #334155;
+            width: 1%
+        }
+
+        .note {
+            font-size: 11.5px;
+            color: #94a3b8;
+            margin-top: 8px
+        }
+
+        .three {
+            display: grid;
+            grid-template-columns:repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 4px
+        }
+
+        .three div {
+            background: #fbfcff;
+            border: 1px solid var(--line);
+            border-radius: 9px;
+            padding: 9px 10px;
+            font-size: 12px
+        }
+
+        .three b {
+            display: block;
+            color: var(--primary);
+            font-size: 12.5px;
+            margin-bottom: 2px
+        }
+
+        .three span {
+            color: var(--muted);
+            font-size: 11.5px
+        }
+
+        /* sandbox */
+        .sandbox {
+            border: 1px dashed #d7ddea;
+            border-radius: 11px;
+            padding: 11px 12px;
+            background: #fbfcff
+        }
+
+        .sb-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 9px;
+            flex-wrap: wrap
+        }
+
+        .seg {
+            display: inline-flex;
+            background: #eef1f7;
+            border-radius: 9px;
+            padding: 2px
+        }
+
+        .seg button {
+            border: none;
+            background: transparent;
+            border-radius: 7px;
+            padding: 4px 11px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #64748b;
+            cursor: pointer
+        }
+
+        .seg button.on {
+            background: #fff;
+            color: var(--primary);
+            box-shadow: 0 1px 3px rgba(16, 24, 40, .08)
+        }
+
+        .sb-people {
+            display: grid;
+            gap: 6px
+        }
+
+        .sb-person {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 9px;
+            padding: 6px 9px;
+            font-size: 12px
+        }
+
+        .sb-person .who {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            font-family: Consolas, monospace
+        }
+
+        .sb-btns {
+            display: flex;
+            gap: 5px
+        }
+
+        .sb-btns button {
+            border: 1px solid var(--line);
+            background: #fff;
+            border-radius: 6px;
+            padding: 2px 8px;
+            font-size: 11px;
+            cursor: pointer;
+            color: #166534;
+            border-color: #bbf7d0;
+            background: #f0fdf4
+        }
+
+        .sb-btns button.rej {
+            color: #991b1b;
+            border-color: #fecaca;
+            background: #fef2f2
+        }
+
+        .sb-btns button:disabled {
+            opacity: .35;
+            cursor: not-allowed
+        }
+
+        .sb-out {
+            margin-top: 9px;
+            border-radius: 9px;
+            padding: 8px 10px;
+            font-size: 12px;
+            font-weight: 600;
+            border: 1px solid
+        }
+
+        .sb-out.RUNNING {
+            background: #fffbeb;
+            border-color: #fde68a;
+            color: #92400e
+        }
+
+        .sb-out.APPROVED {
+            background: #f0fdf4;
+            border-color: #bbf7d0;
+            color: #166534
+        }
+
+        .sb-out.REJECTED {
+            background: #fef2f2;
+            border-color: #fecaca;
+            color: #991b1b
+        }
+
+        .sb-out small {
+            display: block;
+            font-weight: 400;
+            font-size: 11px;
+            opacity: .85;
+            margin-top: 2px
+        }
+
+        footer {
+            max-width: 1500px;
+            margin: 0 auto 34px;
+            padding: 0 20px;
+            color: #94a3b8;
+            font-size: 11.5px;
+            line-height: 1.7
+        }
+
+        @media (max-width: 1180px) {
+            .wrap {
+                grid-template-columns:1fr
+            }
+
+            .rail {
+                position: static;
+                max-height: none;
+                overflow: visible
+            }
+
+            .stage {
+                grid-template-columns:1fr
+            }
+
+            .graph-card {
+                grid-column: auto
+            }
+
+            .kpanel {
+                grid-template-columns:1fr
+            }
+        }
+
+        @media (max-width: 640px) {
+            .top {
+                padding: 16px
+            }
+
+            .wrap {
+                padding: 0 12px
+            }
+
+            .knowledge {
+                padding: 0 12px
+            }
+
+            .pipeline {
+                flex-wrap: wrap
+            }
+
+            .arr {
+                display: none
+            }
+
+            .p {
+                min-width: calc(33% - 6px)
+            }
+
+            #scnList {
+                max-height: 300px;
+                overflow-y: auto
+            }
+
+            .graph {
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch
+            }
+
+            .graph svg {
+                min-width: 660px;
+                max-height: none
+            }
+
+            .step-card {
+                padding: 12px 13px
+            }
+
+            .bullet {
+                grid-template-columns:56px 1fr
+            }
+
+            .three {
+                grid-template-columns:1fr
+            }
+        }
+
+        @media print {
+            .rail, .pipeline-card {
+                display: none
+            }
+
+            .wrap {
+                display: block
+            }
+        }
+    </style>
+</head>
+<body>
+
+<header class="top">
+    <div class="top-in">
+        <div>
+            <div class="brand"><span class="logo">◈</span>MiniFlow <small>全流程可视化</small></div>
+            <p class="lead">一条申请进来之后，引擎到底做了什么：<b>接请求 → 建实例 → 放 token → advance 推进 → 停在审批 →
+                办理后继续 → 汇合 / 办结</b>。每一步的调用链、计算过程、落库结果都在这里逐帧展开。</p>
+        </div>
+        <div class="pills">
+            <span class="pill">Java 17 · Spring Boot 3.4</span>
+            <span class="pill">token 执行模型</span>
+            <span class="pill">JSON + BPMN 定义</span>
+            <span class="pill">11 个集成测试通过</span>
+        </div>
+    </div>
+</header>
+
+<div class="wrap">
+    <aside class="rail">
+        <div class="rail-head"><h3>选一条申请</h3><span>10 个场景</span></div>
+        <div id="scnList"></div>
+
+        <div class="playbar">
+            <button class="btn" id="first" title="回到第一步">⏮</button>
+            <button class="btn" id="prev" title="上一步">◀ 上一步</button>
+            <button class="btn primary" id="play" title="自动播放">▶ 播放</button>
+            <button class="btn" id="next" title="下一步">下一步 ▶</button>
+            <button class="btn" id="last" title="跳到最后">⏭</button>
+        </div>
+        <button class="btn" id="jump" style="width:100%">跳到下一次办理 ▸</button>
+        <div class="count">
+            <span id="stepCount">STEP 1 / 1</span>
+            <select id="speed" class="speedsel" title="播放速度">
+                <option value="0.75">0.75×</option>
+                <option value="1" selected>1×</option>
+                <option value="1.8">1.8×</option>
+            </select>
+        </div>
+        <div class="bar"><i id="bar"></i></div>
+        <div class="kbd"><kbd>←</kbd> <kbd>→</kbd> 单步 · <kbd>空格</kbd> 播放 / 暂停</div>
+    </aside>
+
+    <main>
+        <section class="card pipeline-card">
+            <div class="pipeline" id="pipeline"></div>
+        </section>
+
+        <div class="focusbar"><b>本条申请观察什么</b><span id="scnFocus"></span></div>
+
+        <div class="stage">
+            <section class="card graph-card">
+                <div class="card-head"><span>流程走向 · 当前状态</span><span class="muted" id="defMeta"></span></div>
+                <div class="graph-body">
+                    <div class="graph" id="graph"></div>
+                    <div class="legend">
+                        <span><i style="background:#fff7e6;border-color:#f59e0b"></i>待办 / 等待</span>
+                        <span><i style="background:#ede9fe;border-color:#7c3aed"></i>等待汇合</span>
+                        <span><i style="background:#e0e7ff;border-color:#4f46e5"></i>本步处理中</span>
+                        <span><i style="background:#dcfce7;border-color:#22c55e"></i>已完成</span>
+                        <span><i style="background:#fee2e2;border-color:#dc2626"></i>驳回</span>
+                        <span><i style="background:#f8fafc;border-color:#cbd5e1"></i>未开始</span>
+                        <span style="margin-left:auto;color:#94a3b8">实线 = 走过的边 · 虚线 = 本步走的边</span>
+                    </div>
+                    <div class="tokenline" id="tokenline"></div>
+                </div>
+            </section>
+
+            <section class="card step-card">
+                <div class="step-top">
+                    <span class="stepno" id="stepNo">STEP 1</span>
+                    <span class="phase" id="stepPhase">—</span>
+                    <span class="layer" id="stepLayer"></span>
+                </div>
+                <h2 class="step-title" id="stepTitle">—</h2>
+                <div class="bullets" id="stepBullets"></div>
+                <div class="ops" id="stepOps"></div>
+                <div id="stepExtras"></div>
+            </section>
+
+            <section class="card db-card">
+                <div class="card-head"><span>数据库实时快照</span><span class="muted">4 张表</span></div>
+                <div class="db-body" id="dbBody"></div>
+            </section>
+        </div>
+    </main>
+</div>
+
+<section class="knowledge">
+    <div class="k-head">
+        <div>
+            <h2>把引擎讲透：规则速查</h2>
+            <p>看完动画后，用这四页把「为什么这样走」补全。所有规则都对应源码里的真实分支。</p>
+        </div>
+        <div class="ktabs">
+            <button class="ktab on" data-k="core">引擎核心</button>
+            <button class="ktab" data-k="node">节点与网关</button>
+            <button class="ktab" data-k="ai">AI 与并发</button>
+            <button class="ktab" data-k="code">代码与接口</button>
+        </div>
+    </div>
+
+    <!-- ============ 引擎核心 ============ -->
+    <div class="kpanel on" id="k-core">
+        <div class="kcard">
+            <h3><span class="n">1</span>三句话理解 token 模型</h3>
+            <p><b>流程定义 = 地图。</b>启动时从 <code>resources/processes/</code> 加载，只读，运行时按 key 取。</p>
+            <p><b>token = 棋子。</b><code>execution</code> 表里的一行，代表「流程此刻在哪」。单线 1 枚，并行时多枚。</p>
+            <p><b>advance() = 一直落子。</b>只要还有 ACTIVE 棋子，就按节点类型继续走，直到全部 WAITING 或删光。</p>
+            <div class="three">
+                <div><b>为什么不是链表</b><span>并行时流程同时停在多个节点，一个 currentNodeId 装不下，所以用 1..N 枚 token。</span>
+                </div>
+                <div>
+                    <b>为什么会自动跑</b><span>START / CONDITION / 网关 / AI 都是自动节点，一次请求内连跑多步，不用用户点。</span>
+                </div>
+                <div><b>为什么会停</b><span>审批节点把 token 置 WAITING 并生成 task；并行汇合没到齐也 WAITING。</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="kcard">
+            <h3><span class="n">2</span>启动期：定义只加载一次</h3>
+            <ul>
+                <li><code>ProcessDefinitionRegistry.load()</code> 带 <code>@PostConstruct</code>，容器启动后执行一次。
+                </li>
+                <li>扫描 <code>classpath:processes/*.json</code> → Jackson 反序列化成 <code>ProcessDefinition</code>。
+                </li>
+                <li>扫描 <code>classpath:processes/*.bpmn</code> → <code>BpmnParser</code> 用 DOM 解析，产出同一套节点模型。
+                </li>
+                <li><code>validate()</code>：key 非空、节点非空、startNodeId 存在、PARALLEL_FORK 必须有 nexts。</li>
+                <li>放进 <code>LinkedHashMap&lt;key, definition&gt;</code>；key 重复时后加载的覆盖并打 warn。</li>
+            </ul>
+            <p class="note">设计期与运行期分离：改流程 = 改文件 + 重启，运行中的实例不受影响。</p>
+        </div>
+
+        <div class="kcard full">
+            <h3><span class="n">3</span>运行期：两条入口，一套推进</h3>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+                <div class="flow">发起 POST /api/processes/{key}/start
+                    → WorkflowController.start()
+                    → WorkflowEngine.start() <em>（事务）</em>
+                    → registry.get(key) <em>取地图</em>
+                    → new ProcessInstance <em>INSERT process_instance</em>
+                    → newToken(startNodeId) <em>INSERT execution</em>
+                    → advance() <em>一路跑到第一个停靠点</em>
+                    → 生成 task / token WAITING <em>INSERT task</em>
+                    → 返回实例 JSON
+                </div>
+                <div class="flow">办理 POST /api/tasks/{id}/complete
+                    → WorkflowController.complete()
+                    → WorkflowEngine.complete() <em>重试外壳，最多 5 次</em>
+                    → doComplete() <em>（事务）</em>
+                    → 校验 PENDING + decision
+                    → UPDATE task + INSERT approval_record
+                    → handleSingle / handleMultiInstance
+                    → moveToken / terminate / 等待
+                    → advance() <em>继续自动推进</em>
+                    → 返回实例 JSON
+                </div>
+            </div>
+            <p class="note">两条入口最终都会进入 <code>advance()</code> 继续推进（驳回则走 <code>terminate()</code>
+                终止）：所有「流程往前走」的逻辑只有这一处。</p>
+        </div>
+
+        <div class="kcard">
+            <h3><span class="n">4</span>状态机：只有三种对象会变状态</h3>
+            <table class="k">
+                <tr>
+                    <th>对象</th>
+                    <th>状态</th>
+                    <th>含义</th>
+                </tr>
+                <tr>
+                    <td><b>instance</b></td>
+                    <td><code>RUNNING</code> / <code>APPROVED</code> / <code>REJECTED</code></td>
+                    <td>进行中 / 所有 token 消费完 / 被终止</td>
+                </tr>
+                <tr>
+                    <td><b>execution</b></td>
+                    <td><code>ACTIVE</code> / <code>WAITING</code></td>
+                    <td>可被推进 / 等人工或等汇合</td>
+                </tr>
+                <tr>
+                    <td><b>task</b></td>
+                    <td><code>PENDING</code> / <code>COMPLETED</code> / <code>CANCELLED</code></td>
+                    <td>待办 / 已办 / 被会签驳回或流程终止作废</td>
+                </tr>
+            </table>
+            <p class="note">状态全部用 <code>@Enumerated(EnumType.STRING)</code> 落库，日志和 SQL 里直接可读。</p>
+        </div>
+
+        <div class="kcard">
+            <h3><span class="n">5</span>advance() 为什么是 while 循环</h3>
+            <p>它一次请求里要连续跑多步：START 走一步仍 ACTIVE，条件网关算完仍 ACTIVE，fork 之后新 token 也是
+                ACTIVE。所以每轮重新查一次 ACTIVE 列表，直到为空。</p>
+            <pre style="margin:0;background:#fbfcff;border:1px solid var(--line);border-radius:9px;padding:10px;font-size:11.5px;overflow:auto;color:#1e293b">while (true) {
+    List&lt;ExecutionEntity&gt; active = executionRepository
+            .findByInstanceIdAndStatus(instance.getId(), ACTIVE);
+    if (active.isEmpty()) break;
+    if (guard++ &gt; LOOP_GUARD) throw new WorkflowException("死循环");
+    for (ExecutionEntity token : active) processToken(instance, definition, token);
+}
+updateCurrentNodeDisplay(instance);</pre>
+        </div>
+
+        <div class="kcard full">
+            <h3><span class="n">6</span>四个常见疑问</h3>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px 22px;font-size:12.8px;color:#475569">
+                <p><b>Q：为什么审批节点要把 token 置 WAITING？</b><br>因为 advance 只处理 ACTIVE。置 WAITING
+                    就等于告诉引擎「这里要等人」，循环自然退出，请求返回。</p>
+                <p><b>Q：并行怎么知道要等几个人？</b><br><code>incomingEdgeCount(join)</code> 统计所有节点指向该 join
+                    的出边数量，等待数达到它才收敛。</p>
+                <p><b>Q：会签的多条待办怎么归组？</b><br>同一个审批节点生成的 task 共用 <code>tokenId</code>，办理时按
+                    tokenId 取 siblings 统计。</p>
+                <p><b>Q：审批记录为什么不放 task 表？</b><br>task 是运行态（会作废、会改状态），approval_record
+                    只追加，专门用于审计与详情时间线。</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ 节点与网关 ============ -->
+    <div class="kpanel" id="k-node">
+        <div class="kcard full">
+            <h3><span class="n">1</span>七种节点，引擎各做什么</h3>
+            <table class="k">
+                <tr>
+                    <th style="width:130px">类型</th>
+                    <th>引擎动作</th>
+                    <th style="width:190px">token 变化</th>
+                    <th style="width:150px">落库</th>
+                </tr>
+                <tr>
+                    <td><b>START</b></td>
+                    <td>无业务逻辑，取 <code>next</code> 直接走</td>
+                    <td>换节点，仍 ACTIVE</td>
+                    <td>UPDATE execution</td>
+                </tr>
+                <tr>
+                    <td><b>CONDITION</b></td>
+                    <td>SpEL 求值 → 走 <code>nextOnTrue</code> 或 <code>nextOnFalse</code></td>
+                    <td>换节点，仍 ACTIVE</td>
+                    <td>UPDATE execution</td>
+                </tr>
+                <tr>
+                    <td><b>APPROVAL</b>（单人）</td>
+                    <td>建 1 条 task(PENDING)，token 挂起</td>
+                    <td>ACTIVE → WAITING</td>
+                    <td>INSERT task</td>
+                </tr>
+                <tr>
+                    <td><b>APPROVAL</b>（多人）</td>
+                    <td>按 assignees 建 N 条 task，共用 tokenId</td>
+                    <td>ACTIVE → WAITING</td>
+                    <td>INSERT task ×N</td>
+                </tr>
+                <tr>
+                    <td><b>PARALLEL_FORK</b></td>
+                    <td>删除入向 token，按 nexts 每支建一枚新 token</td>
+                    <td>1 → N 枚 ACTIVE</td>
+                    <td>DELETE + INSERT</td>
+                </tr>
+                <tr>
+                    <td><b>PARALLEL_JOIN</b></td>
+                    <td>token 置 WAITING；当等待数 = 入边数，删掉全部等待 token、建 1 枚新 token 继续</td>
+                    <td>N → 1 枚 ACTIVE</td>
+                    <td>UPDATE / DELETE + INSERT</td>
+                </tr>
+                <tr>
+                    <td><b>AI</b></td>
+                    <td>调 <code>AiAdvisor.judge()</code>；通过且可信 → 前进；否则转人工或终止</td>
+                    <td>换节点或删除</td>
+                    <td>INSERT approval_record</td>
+                </tr>
+                <tr>
+                    <td><b>END</b></td>
+                    <td>删除 token；若实例已无 token → 办结</td>
+                    <td>删除</td>
+                    <td>DELETE + UPDATE instance</td>
+                </tr>
+            </table>
+        </div>
+
+        <div class="kcard">
+            <h3><span class="n">2</span>会签 ALL vs 或签 ANY</h3>
+            <table class="k">
+                <tr>
+                    <th>3 人办理时</th>
+                    <th>ALL 会签</th>
+                    <th>ANY 或签</th>
+                </tr>
+                <tr>
+                    <td>1 人通过</td>
+                    <td>继续等 2 人</td>
+                    <td><b>立即通过</b>，其余作废</td>
+                </tr>
+                <tr>
+                    <td>2 人通过</td>
+                    <td>继续等 1 人</td>
+                    <td>已通过（同上）</td>
+                </tr>
+                <tr>
+                    <td>1 人驳回</td>
+                    <td><b>整体驳回</b>，其余作废</td>
+                    <td>继续等，看有没有人通过</td>
+                </tr>
+                <tr>
+                    <td>3 人全通过</td>
+                    <td>通过</td>
+                    <td>通过</td>
+                </tr>
+                <tr>
+                    <td>3 人全驳回</td>
+                    <td>驳回</td>
+                    <td><b>驳回</b></td>
+                </tr>
+            </table>
+            <p class="note">规则来自节点字段 <code>completeRule</code>，缺省 ALL。判定全部在
+                <code>handleMultiInstance()</code> 里，靠 tokenId 取 siblings。实现细节：同一个 token
+                上更早的单人任务也会被一起统计，内置流程只有 ALL 会签，不受这个细节影响。</p>
+        </div>
+
+        <div class="kcard">
+            <h3><span class="n">3</span>自己点一遍：会签 / 或签</h3>
+            <div class="sandbox">
+                <div class="sb-head">
+                    <div class="seg" id="sbRule">
+                        <button class="on" data-rule="ALL">会签 ALL</button>
+                        <button data-rule="ANY">或签 ANY</button>
+                    </div>
+                    <button class="btn" id="sbReset" style="padding:4px 10px;font-size:11.5px">重置</button>
+                </div>
+                <div class="sb-people" id="sbPeople"></div>
+                <div class="sb-out RUNNING" id="sbOut"></div>
+            </div>
+            <p class="note">三种人都通过 / 有人驳回 / 只字未办，看看等待、通过、作废分别在什么时候发生。</p>
+        </div>
+
+        <div class="kcard">
+            <h3><span class="n">4</span>条件网关怎么算</h3>
+            <p>表达式是 SpEL，流程变量 Map 同时作为 <b>根对象</b> 并挂了 <code>MapAccessor</code>，所以能直接写变量名：</p>
+            <ul>
+                <li><code>days &gt; 3</code> → 请假超过 3 天</li>
+                <li><code>amount &gt; 5000</code> → 大额报销</li>
+                <li><code>amount &gt; 5000 and dept == 'tech'</code> → 组合条件（示例，未内置）</li>
+            </ul>
+            <p style="margin-top:8px">求值返回 boolean：<code>true</code> 走 <code>nextOnTrue</code>，<code>false</code> 走
+                <code>nextOnFalse</code>。变量在发起时固化在 <code>variablesJson</code>，运行中不会变。</p>
+        </div>
+
+        <div class="kcard">
+            <h3><span class="n">5</span>并行网关的两个关键数</h3>
+            <p><b>fork：</b>分支数 = <code>nexts.size()</code>。先删进入 fork 的 token，再为每个分支 <code>newToken</code>，此后各支独立推进。
+            </p>
+            <p><b>join：</b>需要等待数 = <code>definition.incomingEdgeCount(joinId)</code>，它遍历所有节点的所有出边统计。以
+                <code>expense-parallel</code> 为例：</p>
+            <div class="flow">finance → join
+                audit → join <em>→ 入边数 = 2</em>
+                第一次到达：WAITING 1/2 → 不放行
+                第二次到达：WAITING 2/2 → 删 2 枚等待 token，建 1 枚指向 end
+            </div>
+            <p class="note">用「入边数」而不是「分支数」，这样流程定义改了几条分支都不用改代码。</p>
+        </div>
+
+        <div class="kcard full">
+            <h3><span class="n">6</span>BPMN 2.0 子集怎么映射</h3>
+            <table class="k">
+                <tr>
+                    <th style="width:200px">BPMN 元素</th>
+                    <th>映射规则</th>
+                </tr>
+                <tr>
+                    <td><code>startEvent</code></td>
+                    <td>→ START，next = 该节点第一条出边</td>
+                </tr>
+                <tr>
+                    <td><code>userTask</code></td>
+                    <td>→ APPROVAL，assignee 取任意命名空间的同名属性（camunda / activiti / flowable）</td>
+                </tr>
+                <tr>
+                    <td><code>exclusiveGateway</code></td>
+                    <td>→ CONDITION：带 conditionExpression 的流为 true 分支，default 流为 false 分支</td>
+                </tr>
+                <tr>
+                    <td><code>parallelGateway</code></td>
+                    <td>出边 &gt; 1 且入边 ≤ 1 → PARALLEL_FORK；否则 → PARALLEL_JOIN（按出入边自动判定）</td>
+                </tr>
+                <tr>
+                    <td><code>endEvent</code></td>
+                    <td>→ END</td>
+                </tr>
+                <tr>
+                    <td><code>sequenceFlow</code></td>
+                    <td>决定 next / nexts / nextOnTrue / nextOnFalse</td>
+                </tr>
+            </table>
+            <p class="note">解析器关闭了 DTD 与外部实体，避免 XXE；未识别的元素直接忽略，所以导出的标准 BPMN
+                大多能直接加载。</p>
+        </div>
+    </div>
+
+    <!-- ============ AI 与并发 ============ -->
+    <div class="kpanel" id="k-ai">
+        <div class="kcard">
+            <h3><span class="n">1</span>AI 节点只是一个接口</h3>
+            <pre style="margin:0;background:#fbfcff;border:1px solid var(--line);border-radius:9px;padding:10px;font-size:11.5px;overflow:auto;color:#1e293b">public interface AiAdvisor {
+    AiVerdict judge(AiRequest request);
+}
+// AiVerdict(decision, reason, confidence, provider)</pre>
+            <p style="margin-top:9px"><b>HeuristicAiAdvisor</b>（默认）：零依赖、确定性，测试与演示都用它。<br>
+                <b>SpringAiAdvisor</b>：<code>miniflow.ai.provider=spring-ai</code> 时启用，要求模型输出
+                JSON；调用异常降级为「通过、置信度 0」，从而交给 minConfidence 判断是否转人工。</p>
+        </div>
+
+        <div class="kcard">
+            <h3><span class="n">2</span>离线启发式的判定表</h3>
+            <table class="k">
+                <tr>
+                    <th>变量</th>
+                    <th>条件</th>
+                    <th>结论</th>
+                    <th>置信度</th>
+                </tr>
+                <tr>
+                    <td><code>amount</code></td>
+                    <td>≤ 5000</td>
+                    <td>APPROVE</td>
+                    <td>0.90</td>
+                </tr>
+                <tr>
+                    <td><code>amount</code></td>
+                    <td>&gt; 5000</td>
+                    <td>REJECT</td>
+                    <td>0.90</td>
+                </tr>
+                <tr>
+                    <td><code>days</code></td>
+                    <td>≤ 3</td>
+                    <td>APPROVE</td>
+                    <td>0.85</td>
+                </tr>
+                <tr>
+                    <td><code>days</code></td>
+                    <td>&gt; 3</td>
+                    <td>REJECT</td>
+                    <td>0.85</td>
+                </tr>
+                <tr>
+                    <td>都没有</td>
+                    <td>—</td>
+                    <td>APPROVE</td>
+                    <td>0.60</td>
+                </tr>
+            </table>
+            <p class="note">顺序：先看 amount，再看 days，都没有就默认通过。所以「空变量」会得到 0.6 的低置信通过。</p>
+        </div>
+
+        <div class="kcard">
+            <h3><span class="n">3</span>AI 之后的去向由两个布尔决定</h3>
+            <table class="k">
+                <tr>
+                    <th>approved</th>
+                    <th>suspicious<br><span style="font-weight:400">conf &lt; minConfidence</span></th>
+                    <th>去向</th>
+                </tr>
+                <tr>
+                    <td>true</td>
+                    <td>false</td>
+                    <td><b>自动放行</b> → next（不产生人工待办）</td>
+                </tr>
+                <tr>
+                    <td>true</td>
+                    <td>true</td>
+                    <td>转 <code>escalateTo</code>（拿不准就交给人）</td>
+                </tr>
+                <tr>
+                    <td>false</td>
+                    <td>任意</td>
+                    <td>有 <code>escalateTo</code> → 转人工；没有 → 终止 REJECTED</td>
+                </tr>
+            </table>
+            <p class="note"><code>expense-ai</code> 配置了
+                <code>minConfidence=0.7</code>、<code>escalateTo=manager</code>，所以 0.6 的「默认通过」也会被转人工。</p>
+        </div>
+
+        <div class="kcard">
+            <h3><span class="n">4</span>并发：乐观锁 + 有限重试</h3>
+            <ul>
+                <li><code>TaskEntity</code>、<code>ProcessInstanceEntity</code> 都有 <code>@Version</code>。</li>
+                <li><code>complete()</code> 把 <code>doComplete()</code> 包在 <code>TransactionTemplate</code> 事务里。
+                </li>
+                <li>捕获 <code>OptimisticLockingFailureException</code> / <code>OptimisticLockException</code>
+                    后，<b>事务外</b>重试，最多 5 次。
+                </li>
+                <li>6 个线程同时办同一任务：1 个成功，其余收「任务已办理，不能重复处理」。</li>
+            </ul>
+        </div>
+
+        <div class="kcard">
+            <h3><span class="n">5</span>幂等：网络重试不重复审批</h3>
+            <p>办理请求可带 <code>idempotencyKey</code>。若任务已 COMPLETED 且 key 相同，直接返回实例，不抛错、不追加记录；key
+                不同则拒绝。</p>
+            <div class="flow">第一次：key=ui-W1-APPROVE → 办理成功，记录 +1
+                重放： key=ui-W1-APPROVE → 直接返回，记录仍 +0
+                换 key：key=another → 抛「任务已办理」
+            </div>
+        </div>
+
+        <div class="kcard full">
+            <h3><span class="n">6</span>11 个集成测试证明了什么</h3>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;font-size:12.5px;color:#475569">
+                <span>① 顺序流转 + 条件分支（days=5 进 HR）</span>
+                <span>② 条件为假跳过 HR（days=2）</span>
+                <span>③ 并行 fork / join 必须等齐两条分支</span>
+                <span>④ BPMN 定义能加载并正确并行</span>
+                <span>⑤ 会签全员通过才通过</span>
+                <span>⑥ 会签任一驳回则整体驳回、其余作废</span>
+                <span>⑦ AI 高置信自动放行，不产生人工待办</span>
+                <span>⑧ AI 驳回转人工后，人工可通过</span>
+                <span>⑨ AI 转人工后，人工也可驳回</span>
+                <span>⑩ 并发办理同一任务只有一个成功</span>
+                <span>⑪ 相同幂等键重放不重复办理</span>
+                <span>✔ 全部通过（H2 内存库，无需 MySQL）</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ 代码与接口 ============ -->
+    <div class="kpanel" id="k-code">
+        <div class="kcard">
+            <h3><span class="n">1</span>代码地图：核心就这几个文件</h3>
+            <div class="flow">com.miniflow
+                ├── engine
+                │ ├── WorkflowEngine.java <em>510 行，引擎全部逻辑</em>
+                │ ├── model/ <em>Node / NodeType / ProcessDefinition</em>
+                │ ├── definition/ <em>Registry（加载）+ BpmnParser（XML→节点）</em>
+                │ ├── expression/ <em>ConditionEvaluator（SpEL）</em>
+                │ ├── ai/ <em>AiAdvisor + 启发式 / Spring AI</em>
+                │ ├── entity/ <em>instance / task / record / execution</em>
+                │ └── repository/ <em>4 个 Spring Data JPA 接口</em>
+                └── app
+                ├── controller/ <em>REST + 全局异常</em>
+                └── dto/ <em>请求 / 响应对象</em></div>
+        </div>
+
+        <div class="kcard">
+            <h3><span class="n">2</span>REST API 一览</h3>
+            <table class="k">
+                <tr>
+                    <th>方法</th>
+                    <th>路径</th>
+                    <th>作用</th>
+                </tr>
+                <tr>
+                    <td>GET</td>
+                    <td><code>/api/processes</code></td>
+                    <td>流程定义 + 发起表单字段</td>
+                </tr>
+                <tr>
+                    <td>GET</td>
+                    <td><code>/api/processes/{key}/graph</code></td>
+                    <td>节点与边，供前端画图</td>
+                </tr>
+                <tr>
+                    <td>POST</td>
+                    <td><code>/api/processes/{key}/start</code></td>
+                    <td>发起，返回实例</td>
+                </tr>
+                <tr>
+                    <td>GET</td>
+                    <td><code>/api/tasks?assignee=</code></td>
+                    <td>某人的待办</td>
+                </tr>
+                <tr>
+                    <td>POST</td>
+                    <td><code>/api/tasks/{id}/complete</code></td>
+                    <td>通过 / 驳回（可带幂等键）</td>
+                </tr>
+                <tr>
+                    <td>GET</td>
+                    <td><code>/api/instances</code></td>
+                    <td>全部实例</td>
+                </tr>
+                <tr>
+                    <td>GET</td>
+                    <td><code>/api/instances/{id}</code></td>
+                    <td>详情：活动节点 + 历史 + 待办</td>
+                </tr>
+            </table>
+        </div>
+
+        <div class="kcard full">
+            <h3><span class="n">3</span>四张表的分工</h3>
+            <table class="k">
+                <tr>
+                    <th style="width:170px">表</th>
+                    <th>关键字段</th>
+                    <th>作用</th>
+                </tr>
+                <tr>
+                    <td><b>process_instance</b></td>
+                    <td><code>id, processKey, businessKey, applicant, status, currentNodeId, variablesJson, startTime,
+                        endTime, version</code></td>
+                    <td>一次申请的总账：运行态 + 流程变量 + 乐观锁</td>
+                </tr>
+                <tr>
+                    <td><b>task</b></td>
+                    <td><code>id, instanceId, tokenId, nodeId, assignee, status, operator, decision, comment,
+                        idempotencyKey, version</code></td>
+                    <td>审批工作项；会签靠 tokenId 归组</td>
+                </tr>
+                <tr>
+                    <td><b>approval_record</b></td>
+                    <td><code>id, instanceId, nodeId, nodeName, operator, decision, comment, createdAt</code></td>
+                    <td>只追加的审计流水，详情时间线来源</td>
+                </tr>
+                <tr>
+                    <td><b>execution</b></td>
+                    <td><code>id, instanceId, nodeId, status, createdAt</code></td>
+                    <td>执行 token：并行时多行，代表多个活动位置</td>
+                </tr>
+            </table>
+        </div>
+
+        <div class="kcard">
+            <h3><span class="n">4</span>跑起来 / 验证</h3>
+            <pre style="margin:0;background:#fbfcff;border:1px solid var(--line);border-radius:9px;padding:10px;font-size:11.5px;overflow:auto;color:#1e293b"># 零依赖体验（H2 内存库）
+mvn spring-boot:run -Dspring-boot.run.profiles=h2
+
+# 打开演示页
+http://localhost:8080
+
+# 跑集成测试（11 个，自动用 h2 profile）
+mvn test</pre>
+            <p class="note">默认 profile 是 MySQL，需先建库 <code>miniflow</code>，连接参数可用 MYSQL_* 环境变量覆盖。</p>
+        </div>
+
+        <div class="kcard">
+            <h3><span class="n">5</span>项目自己列出的扩展方向</h3>
+            <ul>
+                <li>定时 / 服务节点、加签、撤回、跳转</li>
+                <li>更多 BPMN 元素：子流程、边界事件、多实例 loopCharacteristics</li>
+                <li>参考实现里没有「运行时设置变量」，扩展点在 <code>processToken</code> 与实例变量更新</li>
+                <li>权限体系：接 Spring Security 做办理人鉴权</li>
+                <li>流程图回显：现有 <code>/graph</code> + 前端高亮已具备基础</li>
+            </ul>
+        </div>
+    </div>
+</section>
+
+<footer>
+    <p>说明：本页是一个「可交互的源码讲解」，不是项目运行时的前端。流程定义、节点动作、判定规则、落库字段都对照 <code>C:\Users\13910\Desktop\miniflow</code>
+        的源码逐行核对；页面里的 id（INS-1 / T1 / W1）为便于阅读做了简化，真实运行时是 UUID。行号以当前源码为准。</p>
+    <p>核心逻辑集中在 <code>engine/WorkflowEngine.java</code>（advance / processToken / fork / join / runAiNode /
+        handleMultiInstance / complete），其余是模型、持久化与接入层。</p>
+</footer>
+
+<script>
+    /* =====================================================================
+   1. 流程定义（与 src/main/resources/processes 下的文件一一对应）
+   ===================================================================== */
+    const DEFS = {
+        'leave-request': {
+            key: 'leave-request', name: '请假审批流程', source: 'leave-request.json', origin: 'JSON',
+            startNodeId: 'start',
+            nodes: [
+                {id: 'start', name: '发起申请', type: 'START', next: 'manager'},
+                {id: 'manager', name: '主管审批', type: 'APPROVAL', assignee: 'manager', next: 'checkDays'},
+                {
+                    id: 'checkDays',
+                    name: '是否超过3天',
+                    type: 'CONDITION',
+                    expression: 'days > 3',
+                    nextOnTrue: 'hr',
+                    nextOnFalse: 'end'
+                },
+                {id: 'hr', name: 'HR审批', type: 'APPROVAL', assignee: 'hr', next: 'end'},
+                {id: 'end', name: '结束', type: 'END'}
+            ]
+        },
+        'expense-parallel': {
+            key: 'expense-parallel', name: '报销并行审批', source: 'expense-parallel.json', origin: 'JSON',
+            startNodeId: 'start',
+            nodes: [
+                {id: 'start', name: '提交报销', type: 'START', next: 'manager'},
+                {id: 'manager', name: '经理审批', type: 'APPROVAL', assignee: 'manager', next: 'fork'},
+                {id: 'fork', name: '并行会审', type: 'PARALLEL_FORK', nexts: ['finance', 'audit']},
+                {id: 'finance', name: '财务审批', type: 'APPROVAL', assignee: 'finance', next: 'join'},
+                {id: 'audit', name: '审计复核', type: 'APPROVAL', assignee: 'audit', next: 'join'},
+                {id: 'join', name: '并行汇合', type: 'PARALLEL_JOIN', next: 'end'},
+                {id: 'end', name: '结束', type: 'END'}
+            ]
+        },
+        'expense-bpmn': {
+            key: 'expense-bpmn', name: '报销审批（BPMN 并行）', source: 'expense-approval.bpmn', origin: 'BPMN',
+            startNodeId: 'start',
+            nodes: [
+                {id: 'start', name: '提交报销', type: 'START', next: 'managerApprove'},
+                {id: 'managerApprove', name: '经理审批', type: 'APPROVAL', assignee: 'manager', next: 'fork'},
+                {id: 'fork', name: '并行会审', type: 'PARALLEL_FORK', nexts: ['financeApprove', 'auditApprove']},
+                {id: 'financeApprove', name: '财务审批', type: 'APPROVAL', assignee: 'finance', next: 'join'},
+                {id: 'auditApprove', name: '审计复核', type: 'APPROVAL', assignee: 'audit', next: 'join'},
+                {id: 'join', name: '并行汇合', type: 'PARALLEL_JOIN', next: 'end'},
+                {id: 'end', name: '结束', type: 'END'}
+            ]
+        },
+        'purchase-countersign': {
+            key: 'purchase-countersign', name: '采购会签流程', source: 'purchase-countersign.json', origin: 'JSON',
+            startNodeId: 'start',
+            nodes: [
+                {id: 'start', name: '发起采购', type: 'START', next: 'dept'},
+                {id: 'dept', name: '部门审批', type: 'APPROVAL', assignee: 'dept', next: 'countersign'},
+                {
+                    id: 'countersign',
+                    name: '三方会签',
+                    type: 'APPROVAL',
+                    assignees: ['tech', 'finance', 'legal'],
+                    completeRule: 'ALL',
+                    next: 'end'
+                },
+                {id: 'end', name: '结束', type: 'END'}
+            ]
+        },
+        'purchase-countersign-any': {
+            key: 'purchase-countersign',
+            name: '采购会签（或签变体）',
+            source: 'purchase-countersign.json · 仅改 completeRule',
+            origin: 'JSON',
+            startNodeId: 'start',
+            nodes: [
+                {id: 'start', name: '发起采购', type: 'START', next: 'dept'},
+                {id: 'dept', name: '部门审批', type: 'APPROVAL', assignee: 'dept', next: 'countersign'},
+                {
+                    id: 'countersign',
+                    name: '三方会签',
+                    type: 'APPROVAL',
+                    assignees: ['tech', 'finance', 'legal'],
+                    completeRule: 'ANY',
+                    next: 'end'
+                },
+                {id: 'end', name: '结束', type: 'END'}
+            ]
+        },
+        'expense-ai': {
+            key: 'expense-ai', name: '智能报销审批', source: 'expense-ai.json', origin: 'JSON',
+            startNodeId: 'start',
+            nodes: [
+                {id: 'start', name: '提交报销', type: 'START', next: 'aiCheck'},
+                {
+                    id: 'aiCheck', name: 'AI 自动审批', type: 'AI',
+                    prompt: '判断报销金额是否在合理范围内，是否予以通过',
+                    next: 'end', escalateTo: 'manager', minConfidence: 0.7
+                },
+                {id: 'manager', name: '人工复核', type: 'APPROVAL', assignee: 'manager', next: 'end'},
+                {id: 'end', name: '结束', type: 'END'}
+            ]
+        }
+    };
+
+    /* =====================================================================
+   2. 小工具
+   ===================================================================== */
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g,
+        c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+    const md = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
+    const clone = o => JSON.parse(JSON.stringify(o));
+    const nodeById = (def, id) => def.nodes.find(n => n.id === id);
+    const nodeNameOf = (def, id) => {
+        const n = nodeById(def, id);
+        return n ? n.name : id;
+    };
+
+    function targetsOf(n) {
+        const t = [];
+        if (n.next) t.push(n.next);
+        if (n.nextOnTrue) t.push(n.nextOnTrue);
+        if (n.nextOnFalse) t.push(n.nextOnFalse);
+        if (n.nexts) t.push(...n.nexts);
+        return t;
+    }
+
+    function incomingCount(def, id) {
+        return def.nodes.reduce((a, n) => a + targetsOf(n).filter(t => t === id).length, 0);
+    }
+
+    function incomingSources(def, id) {
+        return def.nodes.filter(n => targetsOf(n).includes(id)).map(n => n.id + '→' + id);
+    }
+
+    function buildEdges(def) {
+        const out = [], seen = new Set();
+        const add = (from, to, label) => {
+            if (!to) return;
+            const k = from + '>' + to + '>' + (label || '');
+            if (seen.has(k)) return;
+            seen.add(k);
+            out.push({from, to, label});
+        };
+        for (const n of def.nodes) {
+            if (n.type === 'CONDITION') {
+                add(n.id, n.nextOnTrue, 'true');
+                add(n.id, n.nextOnFalse, 'false');
+            } else if (n.type === 'AI') {
+                add(n.id, n.next, '通过');
+                add(n.id, n.escalateTo, '驳回/可疑');
+            } else if (n.nexts && n.nexts.length) {
+                n.nexts.forEach(t => add(n.id, t));
+            } else {
+                add(n.id, n.next);
+            }
+        }
+        return out;
+    }
+
+    function computeLevels(def, edges) {
+        const lv = {};
+        def.nodes.forEach(n => lv[n.id] = 0);
+        for (let i = 0; i < def.nodes.length + 2; i++) {
+            let changed = false;
+            for (const e of edges) {
+                if (lv[e.from] != null && lv[e.to] != null && lv[e.to] < lv[e.from] + 1) {
+                    lv[e.to] = lv[e.from] + 1;
+                    changed = true;
+                }
+            }
+            if (!changed) break;
+        }
+        return lv;
+    }
+
+    function evalExpr(expr, vars) {
+        const m = String(expr).match(/^\s*([A-Za-z_]\w*)\s*(>=|<=|==|!=|>|<)\s*(-?\d+(?:\.\d+)?)\s*$/);
+        if (m) {
+            const key = m[1], op = m[2], right = Number(m[3]), left = Number(vars[key]);
+            const map = {
+                '>': left > right, '<': left < right, '>=': left >= right,
+                '<=': left <= right, '==': left === right, '!=': left !== right
+            };
+            return {value: !!map[op], text: `${key}=${vars[key]} → ${left} ${op} ${right} → ${map[op]}`};
+        }
+        return {value: true, text: `表达式 ${expr}（本演示按 true 处理）`};
+    }
+
+    function heuristic(vars) {
+        const v = vars || {};
+        if (typeof v.amount === 'number') {
+            return v.amount <= 5000
+                ? {
+                    decision: 'APPROVE',
+                    reason: `金额 ${v.amount} 在自动审批阈值 5000 内`,
+                    confidence: 0.9,
+                    provider: 'heuristic'
+                }
+                : {
+                    decision: 'REJECT',
+                    reason: `金额 ${v.amount} 超过自动审批阈值 5000`,
+                    confidence: 0.9,
+                    provider: 'heuristic'
+                };
+        }
+        if (typeof v.days === 'number') {
+            return v.days <= 3
+                ? {
+                    decision: 'APPROVE',
+                    reason: `请假天数 ${v.days} 在自动审批阈值 3 内`,
+                    confidence: 0.85,
+                    provider: 'heuristic'
+                }
+                : {
+                    decision: 'REJECT',
+                    reason: `请假天数 ${v.days} 超过自动审批阈值 3`,
+                    confidence: 0.85,
+                    provider: 'heuristic'
+                };
+        }
+        return {decision: 'APPROVE', reason: '无自动拒绝规则命中，默认通过', confidence: 0.6, provider: 'heuristic'};
+    }
+
+    /* =====================================================================
+   3. 模拟引擎：严格照 WorkflowEngine 的分支重放
+   ===================================================================== */
+    class Sim {
+        constructor(def, scn) {
+            this.def = def;
+            this.scn = scn;
+            this.instance = null;
+            this.tokens = [];
+            this.tasks = [];
+            this.records = [];
+            this.steps = [];
+            this.tk = 0;
+            this.wk = 0;
+            this.rk = 0;
+            this.sec = 0;
+            this.visited = new Set();
+            this.traversed = new Set();
+            this.curNode = null;
+            this.curEdges = [];
+        }
+
+        now() {
+            this.sec++;
+            const m = 10 + Math.floor(this.sec / 60), s = this.sec % 60;
+            return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+        }
+
+        step(o) {
+            this.steps.push(Object.assign({}, o, {
+                state: clone({instance: this.instance, tokens: this.tokens, tasks: this.tasks, records: this.records}),
+                visited: [...this.visited],
+                traversed: [...this.traversed],
+                edges: this.curEdges.slice(),
+                node: this.curNode,
+                dbOps: o.dbOps || []
+            }));
+            this.curEdges = [];
+            this.curNode = null;
+        }
+
+        addToken(nodeId) {
+            const t = {id: 'T' + (++this.tk), instanceId: 'INS-1', nodeId, status: 'ACTIVE', createdAt: this.now()};
+            this.tokens.push(t);
+            return t;
+        }
+
+        dropToken(t) {
+            this.tokens = this.tokens.filter(x => x.id !== t.id);
+        }
+
+        move(t, to) {
+            if (!to) throw new Error('节点没有可流向的下一个节点: ' + t.nodeId);
+            const from = t.nodeId;
+            this.traversed.add(from + '->' + to);
+            this.curEdges.push([from, to]);
+            t.nodeId = to;
+            t.status = 'ACTIVE';
+        }
+
+        addTask(node, token, assignee) {
+            const t = {
+                id: 'W' + (++this.wk), instanceId: 'INS-1', tokenId: token.id, nodeId: node.id,
+                nodeName: node.name, assignee, status: 'PENDING', createdAt: this.now(),
+                completedAt: null, operator: null, decision: null, comment: ''
+            };
+            this.tasks.push(t);
+            return t;
+        }
+
+        addRecord(r) {
+            const rec = {
+                id: 'R' + (++this.rk), nodeId: r.nodeId, nodeName: r.nodeName,
+                operator: r.operator, decision: r.decision, comment: r.comment, createdAt: this.now()
+            };
+            this.records.push(rec);
+            return rec;
+        }
+
+        cancelPending(list) {
+            const out = [];
+            for (const t of list) if (t.status === 'PENDING') {
+                t.status = 'CANCELLED';
+                t.completedAt = this.now();
+                out.push(t);
+            }
+            return out;
+        }
+
+        updateDisplay() {
+            const t = this.tokens[0];
+            if (t) this.instance.currentNodeId = t.nodeId;
+        }
+
+        /* ---------------- 发起 ---------------- */
+        start() {
+            const {def, scn} = this;
+            const body = {businessKey: scn.businessKey, applicant: scn.applicant, variables: scn.vars};
+
+            this.step({
+                layer: 'api', phase: 'HTTP 请求',
+                title: `申请进来：POST /api/processes/${def.key}/start`,
+                bullets: [
+                    ['入口', '前端把「申请类型 + 申请人 + 表单字段」组装成 JSON，提交到发起接口'],
+                    ['businessKey', `${scn.businessKey}（业务单号，用来和真实单据关联）`],
+                    ['variables', `${JSON.stringify(scn.vars)} → 后续条件判断与 AI 裁决的唯一数据来源`],
+                    ['校验', 'Controller 不做业务规则，异常统一由 GlobalExceptionHandler 兜底成 400 / 500']
+                ],
+                payload: {label: '请求体', json: body},
+                code: {
+                    label: 'WorkflowController.java:71', text: `@PostMapping("/processes/{key}/start")
+public ProcessInstanceEntity start(@PathVariable String key,
+        @RequestBody StartProcessRequest request) {
+    return engine.start(key, request.getBusinessKey(),
+            request.getApplicant(), request.getVariables());
+}`
+                }
+            });
+
+            this.step({
+                layer: 'app', phase: '接入层',
+                title: 'Controller 只做转发：四个参数交给 WorkflowEngine.start()',
+                bullets: [
+                    ['调用', 'engine.start(key, businessKey, applicant, variables)'],
+                    ['依赖', 'WorkflowEngine 是单例 @Service，注入了定义注册表、SpEL 求值器、AI 裁决器、4 个 Repository、事务模板'],
+                    ['为什么', '接入层与引擎内核解耦：engine 不依赖 Web，可单独测试与复用']
+                ]
+            });
+
+            this.step({
+                layer: 'engine', phase: 'WorkflowEngine',
+                title: '开启事务，按 key 取出启动时加载好的流程定义',
+                bullets: [
+                    ['事务', 'transactionTemplate.execute(...)：实例 + token + 待办 要么全成功、要么全回滚'],
+                    ['定义', `definitionRegistry.get("${def.key}") → 内存 Map 命中（O(1)），共 ${def.nodes.length} 个节点`],
+                    ['节点', def.nodes.map(n => n.name).join(' → ')],
+                    ['来源', def.origin === 'BPMN'
+                        ? 'BpmnParser 解析 expense-approval.bpmn，得到与 JSON 完全一致的节点模型'
+                        : `resources/processes/${def.source}`]
+                ]
+            });
+
+            this.instance = {
+                id: 'INS-1', processKey: def.key, processName: def.name, businessKey: scn.businessKey,
+                applicant: scn.applicant, status: 'RUNNING', currentNodeId: def.startNodeId,
+                variables: clone(scn.vars), startTime: this.now(), endTime: null, version: 0
+            };
+
+            this.step({
+                layer: 'repo', phase: '落库',
+                title: '创建流程实例，INSERT process_instance',
+                bullets: [
+                    ['字段', 'id=UUID、status=RUNNING、currentNodeId=startNodeId、variablesJson=序列化后的变量'],
+                    ['版本', '@Version 乐观锁字段 version=0，之后每次更新自动 +1'],
+                    ['意义', '实例是这次申请的「总账」，待办、token、审批记录都挂在 instanceId 下']
+                ],
+                dbOps: [{op: 'INSERT', table: 'process_instance', id: 'INS-1'}]
+            });
+
+            const t = this.addToken(def.startNodeId);
+            this.step({
+                layer: 'repo', phase: '落库',
+                title: '在开始节点放第一枚执行 token',
+                bullets: [
+                    ['token', `${t.id}：nodeId=start、status=ACTIVE —— 它代表「流程此刻在哪」`],
+                    ['为什么', '并行时流程会同时停在多个节点，一个 currentNodeId 装不下，所以 execution 表存 1..N 枚 token'],
+                    ['下一步', '开始推进：advance(instance, definition)']
+                ],
+                dbOps: [{op: 'INSERT', table: 'execution', id: t.id}]
+            });
+
+            this.step({
+                layer: 'engine', phase: 'advance()',
+                title: '进入 advance()：反复把 ACTIVE token 往前推',
+                bullets: [
+                    ['循环', 'while (存在 ACTIVE token) { 逐个 processToken() }，没有 ACTIVE 就退出'],
+                    ['自动', 'START / CONDITION / 网关 / AI 都是自动节点，一次请求内会连着跑过去'],
+                    ['停靠', '审批节点 → WAITING；并行汇合没到齐 → WAITING；token 全删光 → 流程结束'],
+                    ['保护', '循环超过 5000 轮直接抛异常，避免流程定义写出死循环']
+                ],
+                code: {
+                    label: 'WorkflowEngine.java:226', text: `private void advance(ProcessInstanceEntity instance, ProcessDefinition definition) {
+    int guard = 0;
+    while (true) {
+        List<ExecutionEntity> active = executionRepository
+                .findByInstanceIdAndStatus(instance.getId(), TokenStatus.ACTIVE);
+        if (active.isEmpty()) break;                  // 无活跃 token → 停
+        if (guard++ > LOOP_GUARD) throw new WorkflowException("死循环");
+        for (ExecutionEntity token : active) processToken(instance, definition, token);
+    }
+    updateCurrentNodeDisplay(instance);
+}`
+                }
+            });
+
+            this.advance();
+
+            this.instance.version = 1;
+            this.step({
+                layer: 'api', phase: '响应',
+                title: 'HTTP 200 返回实例，前端拿到当前节点',
+                bullets: [
+                    ['响应', '{ id, businessKey, status: "RUNNING", currentNodeId: "manager", ... }'],
+                    ['展示', 'currentNodeId 只是列表展示字段：取第一枚 token 的节点，并行时不代表全部'],
+                    ['接下来', '用户去「我的待办」按办理人查询，办理后走 complete 流程']
+                ],
+                payload: {
+                    label: '响应体（节选）', json: {
+                        id: 'INS-1', businessKey: scn.businessKey,
+                        applicant: scn.applicant, status: this.instance.status,
+                        currentNodeId: this.instance.currentNodeId, version: this.instance.version
+                    }
+                },
+                dbOps: [{op: 'UPDATE', table: 'process_instance', id: 'INS-1', note: 'currentNodeId'}]
+            });
+        }
+
+        /* ---------------- advance 循环 ---------------- */
+        advance() {
+            let guard = 0;
+            while (true) {
+                const active = this.tokens.filter(t => t.status === 'ACTIVE');
+                if (!active.length) {
+                    this.updateDisplay();
+                    const ended = this.instance.status !== 'RUNNING';
+                    this.step({
+                        layer: 'engine', phase: 'advance()',
+                        title: ended ? '没有 ACTIVE token 了：流程已办结' : '没有 ACTIVE token 了：流程停在这里等人工',
+                        bullets: [
+                            ['查询', 'findByInstanceIdAndStatus(instanceId, ACTIVE) → 空'],
+                            ['原因', ended ? 'token 已被全部消费，实例状态已终态' : 'token 全部处于 WAITING（停在审批或汇合点）'],
+                            ['退出', 'advance() 返回，事务提交，本次请求结束']
+                        ]
+                    });
+                    break;
+                }
+                if (guard++ > 5000) throw new Error('死循环保护触发');
+                for (const t of active) this.processToken(t);
+            }
+        }
+
+        processToken(token) {
+            const node = nodeById(this.def, token.nodeId);
+            this.visited.add(node.id);
+            this.curNode = node.id;
+            const activeIds = this.tokens.filter(t => t.status === 'ACTIVE').map(t => t.id).join('、');
+
+            switch (node.type) {
+                case 'START': {
+                    const next = node.next;
+                    this.move(token, next);
+                    this.step({
+                        layer: 'engine', phase: 'processToken',
+                        title: `START「${node.name}」：不停留，直接流向「${nodeNameOf(this.def, next)}」`,
+                        bullets: [
+                            ['本轮', `ACTIVE token：${activeIds}`],
+                            ['动作', `moveToken(token, "${next}")：改 nodeId，状态保持 ACTIVE`],
+                            ['结果', 'token 仍是 ACTIVE，下一轮循环继续处理新节点']
+                        ],
+                        code: {
+                            label: 'WorkflowEngine.java:247',
+                            text: 'case START -> moveToken(token, node.getNext());'
+                        },
+                        dbOps: [{op: 'UPDATE', table: 'execution', id: token.id, note: 'nodeId=' + next}]
+                    });
+                    break;
+                }
+                case 'CONDITION': {
+                    const ev = evalExpr(node.expression, this.instance.variables);
+                    const target = ev.value ? node.nextOnTrue : node.nextOnFalse;
+                    this.move(token, target);
+                    this.step({
+                        layer: 'engine', phase: 'processToken',
+                        title: `CONDITION「${node.name}」：${node.expression} → ${ev.value}，走「${nodeNameOf(this.def, target)}」`,
+                        bullets: [
+                            ['表达式', `\`${node.expression}\`（SpEL，流程变量 Map 既是根对象又挂 MapAccessor）`],
+                            ['取值', ev.text],
+                            ['动作', `${ev.value ? 'nextOnTrue' : 'nextOnFalse'} = "${target}"，moveToken 过去`],
+                            ['注意', '变量在发起时就固化进 variablesJson，运行中不会被修改']
+                        ],
+                        code: {
+                            label: 'ConditionEvaluator.java:21 / WorkflowEngine.java:248', text: `boolean pass = conditionEvaluator.evaluate(node.getExpression(), readVariables(instance));
+moveToken(token, pass ? node.getNextOnTrue() : node.getNextOnFalse());`
+                        },
+                        dbOps: [{op: 'UPDATE', table: 'execution', id: token.id, note: 'nodeId=' + target}]
+                    });
+                    break;
+                }
+                case 'APPROVAL': {
+                    const multi = !!(node.assignees && node.assignees.length);
+                    const assignees = multi ? node.assignees : [node.assignee];
+                    const created = assignees.map(a => this.addTask(node, token, a));
+                    token.status = 'WAITING';
+                    this.step({
+                        layer: 'engine', phase: 'processToken',
+                        title: `APPROVAL「${node.name}」：生成 ${created.length} 条待办，token 挂起`,
+                        bullets: [
+                            ['办理人', assignees.join('、') + (multi ? `（${node.completeRule || 'ALL'}）` : '（单人）')],
+                            ['落库', created.map(t => `\`${t.id}\`→${t.assignee}`).join('，') + `，共用 tokenId=${token.id}`],
+                            ['挂起', 'token.status=WAITING：advance 下一轮查不到 ACTIVE，循环退出'],
+                            ['可见', '用户在 /api/tasks?assignee=xxx 里看到这条待办']
+                        ],
+                        code: {
+                            label: 'WorkflowEngine.java:252 / 336', text: `case APPROVAL -> {
+    spawnTasks(instance, node, token);
+    token.setStatus(TokenStatus.WAITING);
+    executionRepository.save(token);
+}
+
+private void spawnTasks(instance, node, token) {
+    if (node.getAssignees() != null && !node.getAssignees().isEmpty()) {
+        for (String assignee : node.getAssignees())
+            createTask(instance, node, token, assignee);
+    } else {
+        createTask(instance, node, token, node.getAssignee());
+    }
+}`
+                        },
+                        dbOps: [...created.map(t => ({op: 'INSERT', table: 'task', id: t.id})),
+                            {op: 'UPDATE', table: 'execution', id: token.id, note: 'WAITING'}]
+                    });
+                    break;
+                }
+                case 'PARALLEL_FORK': {
+                    const from = token.nodeId;
+                    this.dropToken(token);
+                    const created = node.nexts.map(id => this.addToken(id));
+                    node.nexts.forEach(id => {
+                        this.traversed.add(from + '->' + id);
+                        this.curEdges.push([from, id]);
+                    });
+                    this.step({
+                        layer: 'engine', phase: 'processToken',
+                        title: `PARALLEL_FORK「${node.name}」：1 枚 token 派生成 ${created.length} 枚`,
+                        bullets: [
+                            ['入口', `消费掉进入 fork 的 token ${token.id}`],
+                            ['出口', `按 nexts 为每个分支新建 ACTIVE token：${created.map(t => `${t.id}→${nodeNameOf(this.def, t.nodeId)}`).join('，')}`],
+                            ['之后', '两枚 token 相互独立，各自推进到自己的审批节点'],
+                            ['汇合', '什么时候合并由后面的 PARALLEL_JOIN 决定']
+                        ],
+                        code: {
+                            label: 'WorkflowEngine.java:265', text: `private void fork(...) {
+    List<String> branches = node.getNexts();
+    executionRepository.delete(token);                  // 删掉入口 token
+    for (String branch : branches)
+        executionRepository.save(newToken(instance, branch));
+}`
+                        },
+                        dbOps: [{op: 'DELETE', table: 'execution', id: token.id},
+                            ...created.map(t => ({op: 'INSERT', table: 'execution', id: t.id}))]
+                    });
+                    break;
+                }
+                case 'PARALLEL_JOIN': {
+                    token.status = 'WAITING';
+                    const required = incomingCount(this.def, node.id);
+                    const waiting = this.tokens.filter(t => t.nodeId === node.id && t.status === 'WAITING');
+                    const sources = incomingSources(this.def, node.id);
+                    if (required > 0 && waiting.length >= required) {
+                        const ids = waiting.map(t => t.id);
+                        waiting.forEach(t => this.dropToken(t));
+                        let nt = null;
+                        if (node.next) nt = this.addToken(node.next);
+                        this.step({
+                            layer: 'engine', phase: 'processToken',
+                            title: `PARALLEL_JOIN「${node.name}」：${ids.length}/${required} 到齐，收敛成 1 枚 token 继续`,
+                            bullets: [
+                                ['入边', `${sources.join('，')}（共 ${required} 条）`],
+                                ['计算', `required = incomingEdgeCount(${node.id}) = ${required}；当前 WAITING = ${ids.length}`],
+                                ['动作', `删除 ${ids.join('、')}，新建 ${nt ? nt.id : '—'} 指向「${nodeNameOf(this.def, node.next)}」`],
+                                ['意义', '保证所有分支都办完才往下走，不会提前办结']
+                            ],
+                            code: {
+                                label: 'WorkflowEngine.java:277', text: `long required = definition.incomingEdgeCount(node.getId());
+List<ExecutionEntity> waiting = executionRepository
+        .findByInstanceIdAndNodeIdAndStatus(
+                instance.getId(), node.getId(), TokenStatus.WAITING);
+if (required > 0 && waiting.size() >= required) {
+    executionRepository.deleteAll(waiting);
+    executionRepository.save(newToken(instance, node.getNext()));
+}`
+                            },
+                            dbOps: [...ids.map(id => ({op: 'DELETE', table: 'execution', id})),
+                                ...(nt ? [{op: 'INSERT', table: 'execution', id: nt.id}] : [])]
+                        });
+                    } else {
+                        this.step({
+                            layer: 'engine', phase: 'processToken',
+                            title: `PARALLEL_JOIN「${node.name}」：只到 ${waiting.length}/${required}，继续等`,
+                            bullets: [
+                                ['入边', sources.join('，')],
+                                ['计算', `required = incomingEdgeCount(join) = ${required}；当前 WAITING = ${waiting.length}`],
+                                ['动作', 'token 置 WAITING，不新建 token；下一轮没有 ACTIVE → advance 退出'],
+                                ['还差', `${required - waiting.length} 条分支没到`]
+                            ],
+                            code: {
+                                label: 'WorkflowEngine.java:279-285', text: `token.setStatus(WAITING);
+long required = definition.incomingEdgeCount(node.getId());
+if (required > 0 && waiting.size() >= required) { ...收敛... }`
+                            },
+                            dbOps: [{op: 'UPDATE', table: 'execution', id: token.id, note: 'WAITING'}]
+                        });
+                    }
+                    break;
+                }
+                case 'AI': {
+                    const verdict = heuristic(this.instance.variables);
+                    const rec = this.addRecord({
+                        nodeId: node.id, nodeName: node.name, operator: 'AI:' + verdict.provider,
+                        decision: verdict.decision,
+                        comment: `${verdict.reason}（置信度 ${verdict.confidence.toFixed(2)}）`
+                    });
+                    this.step({
+                        layer: 'engine', phase: 'processToken',
+                        title: `${node.name}：裁决器给出 ${verdict.decision}（置信度 ${verdict.confidence.toFixed(2)}）`,
+                        bullets: [
+                            ['输入', `AiRequest(nodeId=${node.id}, prompt="${node.prompt}", variables=${JSON.stringify(this.instance.variables)})`],
+                            ['规则', '默认 HeuristicAiAdvisor：amount≤5000 通过、days≤3 通过、都没命中默认通过(0.6)'],
+                            ['输出', `${verdict.decision} / ${verdict.reason} / confidence=${verdict.confidence.toFixed(2)} / provider=${verdict.provider}`],
+                            ['留痕', `写入 approval_record ${rec.id}，operator=AI:${verdict.provider}`]
+                        ],
+                        code: {
+                            label: 'WorkflowEngine.java:298 / HeuristicAiAdvisor.java:30', text: `AiVerdict verdict = aiAdvisor.judge(
+        new AiRequest(node.getId(), node.getPrompt(), readVariables(instance)));
+saveAiRecord(instance, node, verdict);`
+                        },
+                        dbOps: [{op: 'INSERT', table: 'approval_record', id: rec.id}]
+                    });
+
+                    const approved = verdict.decision === 'APPROVE';
+                    const suspicious = node.minConfidence != null && verdict.confidence < node.minConfidence;
+                    if (approved && !suspicious) {
+                        this.move(token, node.next);
+                        this.step({
+                            layer: 'engine', phase: 'processToken',
+                            title: `AI 判定可信，自动放行到「${nodeNameOf(this.def, node.next)}」`,
+                            bullets: [
+                                ['条件', 'decision=APPROVE 且 confidence ≥ minConfidence'],
+                                ['计算', `${verdict.confidence.toFixed(2)} ≥ ${node.minConfidence} → suspicious=false`],
+                                ['结果', '不产生人工待办，token 继续前进 —— 这是 AI 节点省下的那次人工']
+                            ],
+                            code: {
+                                label: 'WorkflowEngine.java:304-311', text: `boolean approved = verdict.decision() == Decision.APPROVE;
+boolean suspicious = node.getMinConfidence() != null
+        && verdict.confidence() < node.getMinConfidence();
+if (approved && !suspicious) { moveToken(token, node.getNext()); return; }`
+                            },
+                            dbOps: [{op: 'UPDATE', table: 'execution', id: token.id, note: 'nodeId=' + node.next}]
+                        });
+                    } else if (node.escalateTo) {
+                        const why = !approved ? 'AI 驳回' : '置信度不足（可疑）';
+                        this.move(token, node.escalateTo);
+                        this.step({
+                            layer: 'engine', phase: 'processToken',
+                            title: `${why} → 按 escalateTo 转给人工节点`,
+                            bullets: [
+                                ['判断', `approved=${approved}，suspicious=${suspicious}`],
+                                ['策略', '节点配置了 escalateTo：不终止流程，而是把 token 移交给人工节点'],
+                                ['后续', `token 移到「${nodeNameOf(this.def, node.escalateTo)}」，下一轮 advance 会在那里生成待办`]
+                            ],
+                            code: {
+                                label: 'WorkflowEngine.java:313-317', text: `String escalateTo = node.getEscalateTo();
+if (escalateTo != null && !escalateTo.isBlank()) moveToken(token, escalateTo);`
+                            },
+                            dbOps: [{op: 'UPDATE', table: 'execution', id: token.id, note: 'nodeId=' + node.escalateTo}]
+                        });
+                    } else {
+                        this.dropToken(token);
+                        this.terminate('REJECTED', 'AI 未自动通过，且没有配置 escalateTo');
+                    }
+                    break;
+                }
+                case 'END': {
+                    this.dropToken(token);
+                    const last = this.tokens.length === 0;
+                    if (last) {
+                        this.instance.status = 'APPROVED';
+                        this.instance.endTime = this.now();
+                    }
+                    this.step({
+                        layer: 'engine', phase: 'processToken',
+                        title: last ? `END「${node.name}」：最后一枚 token 被消费，实例办结`
+                            : `END「${node.name}」：消费一枚 token，但还有分支在跑`,
+                        bullets: [
+                            ['动作', `executionRepository.delete(${token.id})`],
+                            ['判断', 'findByInstanceId(instanceId).isEmpty() ?'],
+                            ['结果', last ? '没有 token 了 → status=APPROVED、endTime 记录办结时间' : '还有别的 token，实例保持 RUNNING'],
+                            ['收尾', '审批记录已全部落库，可供审计']
+                        ],
+                        code: {
+                            label: 'WorkflowEngine.java:325', text: `private void finishToken(...) {
+    executionRepository.delete(token);
+    executionRepository.flush();
+    if (executionRepository.findByInstanceId(instance.getId()).isEmpty()) {
+        instance.setStatus(InstanceStatus.APPROVED);
+        instance.setEndTime(Instant.now());
+    }
+}`
+                        },
+                        dbOps: [{op: 'DELETE', table: 'execution', id: token.id},
+                            ...(last ? [{op: 'UPDATE', table: 'process_instance', id: 'INS-1', note: 'APPROVED'}] : [])]
+                    });
+                    break;
+                }
+            }
+        }
+
+        terminate(status, reason) {
+            this.instance.status = status;
+            this.instance.endTime = this.now();
+            const pending = this.tasks.filter(t => t.status === 'PENDING');
+            pending.forEach(t => {
+                t.status = 'CANCELLED';
+                t.completedAt = this.now();
+            });
+            const ids = this.tokens.map(t => t.id);
+            this.tokens = [];
+            this.step({
+                layer: 'engine', phase: 'terminate',
+                title: `终止流程 · ${reason}`,
+                bullets: [
+                    ['实例', `status=${status}，endTime 记录`],
+                    ['待办', pending.length ? `${pending.map(t => `${t.id}(${t.assignee})`).join('、')} 全部 CANCELLED` : '没有待办需要作废'],
+                    ['token', ids.length ? `删除全部 ${ids.length} 枚 token：${ids.join('、')}` : '没有 token'],
+                    ['保留', 'approval_record 不删，审计流水保留']
+                ],
+                code: {
+                    label: 'WorkflowEngine.java:362', text: `private void terminate(instance, status) {
+    instance.setStatus(status);
+    instance.setEndTime(Instant.now());
+
+    List<TaskEntity> pending = taskRepository
+            .findByInstanceIdAndStatus(instance.getId(), TaskStatus.PENDING);
+    for (TaskEntity t : pending) t.setStatus(TaskStatus.CANCELLED);
+    taskRepository.saveAll(pending);
+
+    executionRepository.deleteAll(
+            executionRepository.findByInstanceId(instance.getId()));
+    instanceRepository.save(instance);
+}`
+                },
+                dbOps: [...pending.map(t => ({op: 'UPDATE', table: 'task', id: t.id, note: 'CANCELLED'})),
+                    ...ids.map(id => ({op: 'DELETE', table: 'execution', id})),
+                    {op: 'UPDATE', table: 'process_instance', id: 'INS-1', note: status}]
+            });
+        }
+
+        /* ---------------- 办理 ---------------- */
+        complete(act) {
+            const task = this.tasks.find(t => t.assignee === act.assignee && t.status === 'PENDING');
+            if (!task) return;
+            const node = nodeById(this.def, task.nodeId);
+            const decision = act.decision || 'APPROVE';
+            const operator = act.assignee;
+            const comment = act.comment || '';
+            const idem = 'ui-' + task.id + '-' + decision;
+            const body = {operator, decision, comment, idempotencyKey: idem};
+
+            this.step({
+                layer: 'api', phase: 'HTTP 请求',
+                title: `${operator} 办理待办 ${task.id}：POST /api/tasks/${task.id}/complete`,
+                bullets: [
+                    ['待办', `${task.id} · ${node.name} · 办理人 ${operator}`],
+                    ['请求', `decision=${decision}，comment="${comment}"，idempotencyKey=${idem}`],
+                    ['幂等', '同一个 key 重放不会重复办理，直接返回上次结果']
+                ],
+                payload: {label: '请求体', json: body}
+            });
+
+            this.step({
+                layer: 'engine', phase: 'WorkflowEngine.complete',
+                title: 'complete()：事务内办理，乐观锁冲突时事务外重试（最多 5 次）',
+                bullets: [
+                    ['入口', `engine.complete("${task.id}", "${operator}", ${decision}, ...)`],
+                    ['事务', 'transactionTemplate.execute(doComplete)'],
+                    ['重试', '捕获 OptimisticLockingFailureException → 事务外重试；第 5 次仍失败抛「系统繁忙」'],
+                    ['目的', '并发办理同一任务时，只有一个人能成功']
+                ],
+                code: {
+                    label: 'WorkflowEngine.java:119', text: `for (int attempt = 1; ; attempt++) {
+    try {
+        return transactionTemplate.execute(
+                status -> doComplete(taskId, operator, decision, comment, idempotencyKey));
+    } catch (OptimisticLockingFailureException
+             | jakarta.persistence.OptimisticLockException e) {
+        if (attempt >= MAX_RETRY) {
+            throw new WorkflowException("系统繁忙，任务状态被并发修改，请重试");
+        }
+    }
+}`
+                }
+            });
+
+            this.step({
+                layer: 'engine', phase: 'doComplete 校验',
+                title: '先校验任务：存在、PENDING、decision 非空',
+                bullets: [
+                    ['查询', `findById(${task.id}) → ${node.name}`],
+                    ['状态', 'status=PENDING ✔（已 COMPLETED 则拒绝，除非是同一幂等键的重放）'],
+                    ['token', `task.tokenId=${task.tokenId}（会签的多条待办共用这一个 token）`],
+                    ['分派', node.assignees && node.assignees.length ? '多实例 → handleMultiInstance()' : '单审批人 → handleSingle()']
+                ]
+            });
+
+            task.status = 'COMPLETED';
+            task.completedAt = this.now();
+            task.operator = operator;
+            task.decision = decision;
+            task.comment = comment;
+            task.idempotencyKey = idem;
+            const rec = this.addRecord({nodeId: node.id, nodeName: node.name, operator, decision, comment});
+            this.step({
+                layer: 'repo', phase: '落库',
+                title: '写入办理结果：任务置为已办 + 追加一条审批记录',
+                bullets: [
+                    ['UPDATE task', `status=COMPLETED、operator=${operator}、decision=${decision}、idempotencyKey`],
+                    ['INSERT approval_record', `${rec.id} · ${node.name} · ${operator} · ${decision}`],
+                    ['为什么分开', 'task 是运行态（会改、会作废），approval_record 只追加，用于审计与详情时间线']
+                ],
+                dbOps: [{op: 'UPDATE', table: 'task', id: task.id, note: decision},
+                    {op: 'INSERT', table: 'approval_record', id: rec.id}]
+            });
+
+            if (node.assignees && node.assignees.length) this.completeMulti(node, task, decision);
+            else this.completeSingle(node, task, decision, operator);
+
+            this.advance();
+
+            this.instance.version = (this.instance.version || 0) + 1;
+            this.step({
+                layer: 'api', phase: '响应',
+                title: 'HTTP 200 返回实例最新状态',
+                bullets: [
+                    ['实例', `status=${this.instance.status}，currentNodeId=${this.instance.currentNodeId}`],
+                    ['待办', '前端刷新：该用户的待办消失，下一位办理人出现新待办'],
+                    ['记录', '审批历史 +1 条（会签作废的待办也会体现在 task 状态里）']
+                ],
+                payload: {
+                    label: '响应体（节选）', json: {
+                        id: 'INS-1', status: this.instance.status,
+                        currentNodeId: this.instance.currentNodeId, version: this.instance.version
+                    }
+                }
+            });
+        }
+
+        completeSingle(node, task, decision, operator) {
+            if (decision === 'REJECT') {
+                this.terminate('REJECTED', `「${node.name}」办理人 ${operator} 驳回`);
+                return;
+            }
+            const token = this.tokens.find(t => t.id === task.tokenId);
+            this.move(token, node.next);
+            this.step({
+                layer: 'engine', phase: 'handleSingle',
+                title: `单审批人通过 → token 从「${node.name}」移到「${nodeNameOf(this.def, node.next)}」`,
+                bullets: [
+                    ['分支', 'decision=APPROVE → 不终止，继续往下走'],
+                    ['动作', `按 task.tokenId 找到 token ${token.id}，moveToken(next="${node.next}")`],
+                    ['然后', '调用 advance()，让新节点继续自动推进']
+                ],
+                code: {
+                    label: 'WorkflowEngine.java:174', text: `if (decision == Decision.REJECT) { terminate(instance, REJECTED); return; }
+ExecutionEntity token = executionRepository.findById(task.getTokenId()).orElseThrow();
+moveToken(token, node.getNext());
+advance(instance, definition);`
+                },
+                dbOps: [{op: 'UPDATE', table: 'execution', id: token.id, note: 'nodeId=' + node.next}]
+            });
+        }
+
+        completeMulti(node, task, decision) {
+            const token = this.tokens.find(t => t.id === task.tokenId);
+            const siblings = this.tasks.filter(t => t.tokenId === token.id);
+            const anyPending = siblings.some(t => t.status === 'PENDING');
+            const anyApproved = siblings.some(t => t.status === 'COMPLETED' && t.decision === 'APPROVE');
+            const anyRejected = siblings.some(t => t.status === 'COMPLETED' && t.decision === 'REJECT');
+            const rule = node.completeRule || 'ALL';
+            const fmt = siblings.map(t => `${t.assignee}=${t.status}${t.decision ? '/' + t.decision : ''}`).join('，');
+            const pendingCount = siblings.filter(t => t.status === 'PENDING').length;
+
+            this.step({
+                layer: 'engine', phase: 'handleMultiInstance',
+                title: `按 tokenId 统计会签进度：${siblings.length} 条任务，${pendingCount} 条待办`,
+                bullets: [
+                    ['分组', `findByTokenId(${token.id}) → ${siblings.length} 条：${fmt}`],
+                    ['细节', '同一个 token 走过前面的单人节点，那些已办任务也在这个列表里（按 token 聚合，不按节点）'],
+                    ['统计', `anyPending=${anyPending}，anyApproved=${anyApproved}，anyRejected=${anyRejected}`],
+                    ['规则', `completeRule=${rule}（${rule === 'ALL' ? '全部通过才通过，任一驳回即驳回' : '任一通过即通过，其余作废；全部驳回才驳回'}）`]
+                ]
+            });
+
+            if (rule === 'ANY') {
+                if (anyApproved) {
+                    const cancelled = this.cancelPending(siblings);
+                    this.move(token, node.next);
+                    this.step({
+                        layer: 'engine', phase: 'handleMultiInstance',
+                        title: '或签 ANY：有人通过 → 立即放行，其余待办作废',
+                        bullets: [
+                            ['判断', 'anyApproved=true，不再等其他办理人'],
+                            ['作废', cancelled.length ? cancelled.map(t => `${t.id}(${t.assignee})`).join('、') : '无'],
+                            ['动作', `moveToken(next="${node.next}")，然后 advance()`]
+                        ],
+                        code: {
+                            label: 'WorkflowEngine.java:201-208', text: `if (rule == MultiInstanceRule.ANY) {
+    if (anyApproved) { cancelPending(siblings); moveToken(token, node.getNext()); advance(...); }
+    else if (!anyPending) terminate(instance, REJECTED);
+}`
+                        },
+                        dbOps: [...cancelled.map(t => ({op: 'UPDATE', table: 'task', id: t.id, note: 'CANCELLED'})),
+                            {op: 'UPDATE', table: 'execution', id: token.id, note: 'nodeId=' + node.next}]
+                    });
+                } else if (!anyPending) {
+                    this.terminate('REJECTED', '或签全部办理人都驳回');
+                } else {
+                    this.step({
+                        layer: 'engine', phase: 'handleMultiInstance',
+                        title: `或签 ANY：暂无通过，还有 ${siblings.filter(t => t.status === 'PENDING').length} 人没办 → 继续等待`,
+                        bullets: [
+                            ['判断', 'anyApproved=false 且还有 PENDING'],
+                            ['待办', siblings.filter(t => t.status === 'PENDING').map(t => t.assignee).join('、') + ' 仍在 PENDING'],
+                            ['动作', '不推进 token，advance() 立刻退出（没有 ACTIVE token）']
+                        ]
+                    });
+                }
+            } else {
+                if (anyRejected) {
+                    this.terminate('REJECTED', '会签有人驳回 → 整体驳回，其余待办作废');
+                } else if (!anyPending) {
+                    this.move(token, node.next);
+                    this.step({
+                        layer: 'engine', phase: 'handleMultiInstance',
+                        title: `会签 ALL：全员通过 → token 前进到「${nodeNameOf(this.def, node.next)}」`,
+                        bullets: [
+                            ['判断', 'anyRejected=false 且 anyPending=false → 所有人都已通过'],
+                            ['动作', `moveToken(next="${node.next}")`],
+                            ['然后', 'advance() 继续跑后面的自动节点']
+                        ],
+                        code: {
+                            label: 'WorkflowEngine.java:209-217', text: `} else { // ALL 会签
+    if (anyRejected) { cancelPending(siblings); terminate(instance, REJECTED); }
+    else if (!anyPending) { moveToken(token, node.getNext()); advance(...); }
+}`
+                        },
+                        dbOps: [{op: 'UPDATE', table: 'execution', id: token.id, note: 'nodeId=' + node.next}]
+                    });
+                } else {
+                    this.step({
+                        layer: 'engine', phase: 'handleMultiInstance',
+                        title: `会签 ALL：还有 ${siblings.filter(t => t.status === 'PENDING').length} 人没办 → 继续等待`,
+                        bullets: [
+                            ['判断', 'anyPending=true → 没有全部通过'],
+                            ['待办', siblings.filter(t => t.status === 'PENDING').map(t => t.assignee).join('、') + ' 仍在 PENDING'],
+                            ['动作', '不推进 token，advance() 立刻退出（没有 ACTIVE token）']
+                        ]
+                    });
+                }
+            }
+        }
+    }
+
+    /* =====================================================================
+   4. 场景脚本
+   ===================================================================== */
+    const SCENARIOS = [
+        {
+            id: 'leave5', group: '条件网关', label: '请假 5 天', hint: 'days=5 · 经理 → HR 两级', def: 'leave-request',
+            businessKey: 'LEAVE-001', applicant: 'zhangsan', vars: {days: 5, reason: '回家探亲'},
+            focus: 'days > 3 为 true，主管通过后追加 HR 审批；看条件网关如何算、如何选边。',
+            actions: [{a: 'complete', assignee: 'manager', decision: 'APPROVE', comment: '同意，工作已交接'},
+                {a: 'complete', assignee: 'hr', decision: 'APPROVE', comment: '年假余额足够'}]
+        },
+
+        {
+            id: 'leave2', group: '条件网关', label: '请假 2 天', hint: 'days=2 · 跳过 HR', def: 'leave-request',
+            businessKey: 'LEAVE-002', applicant: 'lisi', vars: {days: 2, reason: '办事'},
+            focus: '同一张流程图，days > 3 为 false，主管通过后直接结束 —— 条件网关只选一条边。',
+            actions: [{a: 'complete', assignee: 'manager', decision: 'APPROVE', comment: '可以'}]
+        },
+
+        {
+            id: 'parallel',
+            group: '并行网关',
+            label: '报销 800（并行）',
+            hint: 'amount=800 · 财务 + 审计',
+            def: 'expense-parallel',
+            businessKey: 'EXP-003',
+            applicant: 'wangwu',
+            vars: {amount: 800},
+            focus: 'fork 派生出 2 枚 token；只办完财务流程不会结束，必须等审计也到 join 才收敛。',
+            actions: [{a: 'complete', assignee: 'manager', decision: 'APPROVE', comment: '同意报销'},
+                {a: 'complete', assignee: 'finance', decision: 'APPROVE', comment: '票据齐全'},
+                {a: 'complete', assignee: 'audit', decision: 'APPROVE', comment: '抽查无异常'}]
+        },
+
+        {
+            id: 'bpmn', group: '并行网关', label: '报销（BPMN 定义）', hint: 'BPMN XML · 同一套引擎', def: 'expense-bpmn',
+            businessKey: 'EXP-004', applicant: 'zhaoliu', vars: {amount: 500},
+            focus: '行为与上一条完全一样，区别只在流程定义来自 expense-approval.bpmn，由 BpmnParser 解析成同一套节点。',
+            actions: [{a: 'complete', assignee: 'manager', decision: 'APPROVE', comment: '同意'},
+                {a: 'complete', assignee: 'finance', decision: 'APPROVE', comment: '可以'},
+                {a: 'complete', assignee: 'audit', decision: 'APPROVE', comment: '无异常'}]
+        },
+
+        {
+            id: 'countersign',
+            group: '会签 / 或签',
+            label: '采购会签（全员通过）',
+            hint: '3 人 ALL · 共享一个 token',
+            def: 'purchase-countersign',
+            businessKey: 'PUR-005',
+            applicant: 'sunqi',
+            vars: {amount: 20000},
+            focus: '三条待办共用 tokenId；前两人通过后仍要等第三人，全部 PENDING 清空才 moveToken。',
+            actions: [{a: 'complete', assignee: 'dept', decision: 'APPROVE', comment: '业务需要'},
+                {a: 'complete', assignee: 'tech', decision: 'APPROVE', comment: '技术可行'},
+                {a: 'complete', assignee: 'finance', decision: 'APPROVE', comment: '预算充足'},
+                {a: 'complete', assignee: 'legal', decision: 'APPROVE', comment: '合同条款无风险'}]
+        },
+
+        {
+            id: 'countersignReject',
+            group: '会签 / 或签',
+            label: '采购会签（一人驳回）',
+            hint: 'tech 驳回 · 其余作废',
+            def: 'purchase-countersign',
+            businessKey: 'PUR-006',
+            applicant: 'zhouba',
+            vars: {amount: 20000},
+            focus: '会签任一驳回 → cancelPending + terminate：其余待办 CANCELLED，所有 token 删除，实例 REJECTED。',
+            actions: [{a: 'complete', assignee: 'dept', decision: 'APPROVE', comment: '业务需要'},
+                {a: 'complete', assignee: 'tech', decision: 'REJECT', comment: '现有架构不支持'}]
+        },
+
+        {
+            id: 'any',
+            group: '会签 / 或签',
+            label: '或签 ANY（改一个字段）',
+            hint: '假设 completeRule=ANY',
+            def: 'purchase-countersign-any',
+            businessKey: 'PUR-007',
+            applicant: 'wujiu',
+            vars: {amount: 20000},
+            focus: '把 completeRule 从 ALL 改成 ANY：tech 一通过就立即放行，finance / legal 的待办被作废。',
+            actions: [{a: 'complete', assignee: 'dept', decision: 'APPROVE', comment: '同意'},
+                {a: 'complete', assignee: 'tech', decision: 'APPROVE', comment: '我没问题'}]
+        },
+
+        {
+            id: 'aiOk', group: 'AI 节点', label: '智能报销 100 元', hint: 'AI 直通 · 不产生待办', def: 'expense-ai',
+            businessKey: 'AI-008', applicant: 'qianyi', vars: {amount: 100},
+            focus: 'AI 高置信通过：token 直接走到 END，全程没有人工待办 —— 看 AI 节点如何省掉一次审批。',
+            actions: []
+        },
+
+        {
+            id: 'aiReject', group: 'AI 节点', label: '智能报销 9000 元', hint: 'AI 驳回 · 转人工', def: 'expense-ai',
+            businessKey: 'AI-009', applicant: 'suner', vars: {amount: 9000},
+            focus: 'AI 驳回但配置了 escalateTo：不终止流程，而是把 token 交给 manager 人工复核。',
+            actions: [{a: 'complete', assignee: 'manager', decision: 'APPROVE', comment: '特批，补充说明材料'}]
+        },
+
+        {
+            id: 'aiLow',
+            group: 'AI 节点',
+            label: '智能报销（无金额）',
+            hint: '置信度 0.60 < 0.70 · 转人工',
+            def: 'expense-ai',
+            businessKey: 'AI-010',
+            applicant: 'zhusan',
+            vars: {},
+            focus: 'AI 结论是通过，但置信度 0.60 低于 minConfidence=0.70，被判定为「可疑」转人工 —— 拿不准就交给人。',
+            actions: [{a: 'complete', assignee: 'manager', decision: 'APPROVE', comment: '金额未填，已线下确认'}]
+        }
+    ];
+
+    // 让 scenarios 的 vars 与定义里的流程变量一致
+
+    /* =====================================================================
+   5. UI 状态与渲染
+   ===================================================================== */
+    const $ = s => document.querySelector(s);
+    const LAYERS = {api: [0, 1], app: [2], engine: [3], repo: [4, 5], db: [5]};
+    const PIPELINE = [
+        ['浏览器 / 前端', '发起 · 办理'],
+        ['REST 接口', '/api/**'],
+        ['Controller', '接收 · 转发'],
+        ['WorkflowEngine', 'token 推进'],
+        ['Repository', 'JPA 落库'],
+        ['数据库', '4 张表']
+    ];
+
+    let cur = {scn: null, def: null, steps: [], idx: 0, timer: null, speed: 1};
+
+    function buildSteps(scn) {
+        const def = DEFS[scn.def];
+        const sim = new Sim(def, scn);
+        sim.start();
+        for (const act of scn.actions) {
+            if (act.a === 'complete') sim.complete(act);
+        }
+        return sim.steps;
+    }
+
+    function buildRail() {
+        const groups = [...new Set(SCENARIOS.map(s => s.group))];
+        $('#scnList').innerHTML = groups.map(g => `
+    <div class="grp">${esc(g)}</div>
+    ${SCENARIOS.filter(s => s.group === g).map(s => `
+      <button class="scn" data-id="${s.id}">
+        <div class="t"><span>${esc(s.label)}</span><span class="tag">${s.actions.length ? s.actions.length + ' 次办理' : '自动'}</span></div>
+        <div class="d">${esc(s.hint)}</div>
+      </button>`).join('')}
+  `).join('');
+        $('#scnList').addEventListener('click', e => {
+            const b = e.target.closest('.scn');
+            if (b) selectScenario(b.dataset.id);
+        });
+    }
+
+    function selectScenario(id) {
+        stopPlay();
+        const scn = SCENARIOS.find(s => s.id === id) || SCENARIOS[0];
+        cur.scn = scn;
+        cur.def = DEFS[scn.def];
+        cur.steps = buildSteps(scn);
+        cur.idx = 0;
+        document.querySelectorAll('.scn').forEach(b => b.classList.toggle('on', b.dataset.id === id));
+        $('#scnFocus').innerHTML = md(scn.focus);
+        $('#defMeta').textContent = `${cur.def.name} · ${cur.def.source} · ${cur.def.nodes.length} 个节点`;
+        render();
+    }
+
+    function render() {
+        const step = cur.steps[cur.idx];
+        if (!step) return;
+        $('#defMeta').textContent = `${cur.def.name} · ${cur.def.source} · ${cur.def.nodes.length} 个节点`;
+        renderPipeline(step.layer);
+        renderGraph(step);
+        renderStep(step);
+        renderDb(step);
+        $('#stepCount').textContent = `STEP ${cur.idx + 1} / ${cur.steps.length}`;
+        $('#speed').value = String(cur.speed);
+        $('#bar').style.width = ((cur.idx + 1) / cur.steps.length * 100) + '%';
+        $('#prev').disabled = $('#first').disabled = cur.idx === 0;
+        $('#next').disabled = $('#last').disabled = cur.idx === cur.steps.length - 1;
+        const hasNextComplete = cur.steps.some((s, i) => i > cur.idx && s.phase === 'HTTP 请求');
+        $('#jump').disabled = !hasNextComplete;
+    }
+
+    function renderPipeline(layer) {
+        const on = LAYERS[layer] || [];
+        $('#pipeline').innerHTML = PIPELINE.map((p, i) =>
+            `<div class="p${on.includes(i) ? ' on' : ''}"><b>${p[0]}</b><span>${p[1]}</span></div>`
+        ).join('<div class="arr">→</div>');
+    }
+
+    /* ---------- 流程图 ---------- */
+    function renderGraph(step) {
+        const def = cur.def;
+        const W = 118, H = 52, GX = 64, GY = 26, P = 18;
+        const edges = buildEdges(def);
+        const lv = computeLevels(def, edges);
+        const cols = {};
+        def.nodes.forEach((n, i) => {
+            const l = lv[n.id] || 0;
+            (cols[l] = cols[l] || []).push({n, i});
+        });
+        const maxLevel = Math.max(...Object.keys(cols).map(Number));
+        Object.values(cols).forEach(a => a.sort((x, y) => x.i - y.i));
+        const maxRows = Math.max(...Object.values(cols).map(a => a.length));
+        const colMaxH = maxRows * H + (maxRows - 1) * GY;
+        const pos = {};
+        for (let l = 0; l <= maxLevel; l++) {
+            const arr = cols[l] || [];
+            const colH = arr.length * H + (arr.length - 1) * GY;
+            const y0 = P + (colMaxH - colH) / 2;
+            arr.forEach((it, k) => {
+                const x = P + l * (W + GX), y = y0 + k * (H + GY);
+                pos[it.n.id] = {x, y, cx: x + W / 2, cy: y + H / 2, node: it.n};
+            });
+        }
+        const sw = P * 2 + (maxLevel + 1) * W + maxLevel * GX;
+        const rowBottom = P + colMaxH;
+        const hasLong = edges.some(e => (lv[e.to] || 0) - (lv[e.from] || 0) > 1);
+        const sh = P * 2 + colMaxH + (hasLong ? 40 : 0);
+
+        const st = step.state;
+        const tokens = st.tokens || [];
+        const traversed = new Set(step.traversed || []);
+        const current = new Set((step.edges || []).map(e => e[0] + '->' + e[1]));
+        const rejRecord = [...(st.records || [])].reverse().find(r => r.decision === 'REJECT');
+        const rejectedNode = st.instance && st.instance.status === 'REJECTED' && rejRecord ? rejRecord.nodeId : null;
+
+        let edgeSvg = '';
+        for (const e of edges) {
+            const a = pos[e.from], b = pos[e.to];
+            if (!a || !b) continue;
+            const key = e.from + '->' + e.to;
+            const span = (lv[e.to] || 0) - (lv[e.from] || 0);
+            const sx = a.x + W, sy = a.cy, tx = b.x, ty = b.cy, mx = (sx + tx) / 2;
+            const isCur = current.has(key);
+            const isDone = traversed.has(key);
+            const cls = isCur ? 'edge current' : (isDone ? 'edge done' : 'edge');
+            let d, lx, ly;
+            if (span > 1) {
+                const midY = rowBottom + 30;
+                d = `M${sx},${sy} C${sx + 50},${midY} ${tx - 50},${midY} ${tx},${ty}`;
+                lx = mx;
+                ly = 0.25 * sy + 0.75 * midY + 12;
+            } else {
+                d = `M${sx},${sy} C${mx},${sy} ${mx},${ty} ${tx},${ty}`;
+                lx = mx;
+                ly = (sy + ty) / 2 - 6;
+            }
+            edgeSvg += `<path class="${cls}" d="${d}" fill="none" marker-end="url(#arrow)"/>`;
+            if (e.label) {
+                edgeSvg += `<text x="${lx}" y="${ly}" class="elabel" text-anchor="middle">${esc(e.label)}</text>`;
+            }
+        }
+
+        const COLORS = {
+            idle: ['#f8fafc', '#cbd5e1'],
+            processing: ['#e0e7ff', '#4f46e5'],
+            waiting: ['#fef3c7', '#f59e0b'],
+            joining: ['#ede9fe', '#7c3aed'],
+            done: ['#dcfce7', '#22c55e'],
+            rejected: ['#fee2e2', '#dc2626']
+        };
+        const TYPE_LABEL = {
+            START: '开始', END: '结束', APPROVAL: '审批', CONDITION: '条件',
+            PARALLEL_FORK: '并行分支', PARALLEL_JOIN: '并行汇合', AI: 'AI 审批'
+        };
+
+        let nodeSvg = '';
+        for (const n of def.nodes) {
+            const p = pos[n.id];
+            if (!p) continue;
+            const here = tokens.filter(t => t.nodeId === n.id);
+            let state;
+            if (step.node === n.id) state = 'processing';
+            else if (rejectedNode === n.id) state = 'rejected';
+            else if (here.some(t => t.status === 'WAITING')) state = (n.type === 'PARALLEL_JOIN' ? 'joining' : 'waiting');
+            else if (here.some(t => t.status === 'ACTIVE')) state = 'processing';
+            else if ((step.visited || []).includes(n.id)) state = 'done';
+            else state = 'idle';
+            const [fill, stroke] = COLORS[state];
+            const terminal = n.type === 'START' || n.type === 'END';
+            const rx = terminal ? H / 2 : 12;
+
+            nodeSvg += `<g class="node ${state}">
+      <rect x="${p.x}" y="${p.y}" width="${W}" height="${H}" rx="${rx}" fill="${fill}"
+            stroke="${stroke}" stroke-width="${state === 'idle' ? 1.4 : 2.2}"/>
+      <text x="${p.cx}" y="${p.cy - 3}" class="nname" text-anchor="middle">${esc(n.name)}</text>
+      <text x="${p.cx}" y="${p.cy + 13}" class="ntype" text-anchor="middle">${
+                n.type === 'APPROVAL' && n.assignees && n.assignees.length
+                    ? `审批 · ${n.completeRule || 'ALL'}`
+                    : (TYPE_LABEL[n.type] || n.type)}</text>
+      <title>${esc(JSON.stringify({
+                id: n.id, type: n.type, name: n.name,
+                assignee: n.assignee, assignees: n.assignees, next: n.next, nexts: n.nexts,
+                expression: n.expression, escalateTo: n.escalateTo
+            }))}</title>
+    </g>`;
+            here.forEach((t, k) => {
+                const bw = 24, bh = 15;
+                const x = p.x + W - 10 - (here.length - k) * (bw + 3);
+                const y = p.y - 9;
+                nodeSvg += `<g class="tokenChip">
+        <rect x="${x}" y="${y}" width="${bw}" height="${bh}" rx="7.5"
+              fill="${t.status === 'ACTIVE' ? '#4f46e5' : '#f59e0b'}"/>
+        <text x="${x + bw / 2}" y="${y + 11}" text-anchor="middle" class="tchip">${t.id}</text>
+      </g>`;
+            });
+        }
+
+        $('#graph').innerHTML = `<svg viewBox="0 0 ${sw} ${sh}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+    <defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="7.5" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 Z" fill="#aab4c6"/></marker></defs>
+    ${edgeSvg}${nodeSvg}</svg>`;
+
+        const tline = tokens.length
+            ? tokens.map(t => `<span class="tk ${t.status === 'ACTIVE' ? 'act' : 'wait'}">
+        <b>${t.id}</b> · ${esc(nodeNameOf(def, t.nodeId))} · ${t.status === 'ACTIVE' ? '可推进' : '等待中'}</span>`).join('')
+            : `<span class="tk">${esc(tokenEmptyText(st))}</span>`;
+        $('#tokenline').innerHTML = `<span>token：</span>${tline}`;
+    }
+
+    /* ---------- 步骤详情 ---------- */
+    function renderStep(step) {
+        $('#stepNo').textContent = `STEP ${cur.idx + 1}`;
+        $('#stepPhase').textContent = step.phase || '—';
+        $('#stepLayer').textContent = ({
+            api: '接入层 / HTTP', app: 'app.controller', engine: 'engine.WorkflowEngine',
+            repo: 'Repository → DB', db: '数据库'
+        })[step.layer] || '';
+        $('#stepTitle').textContent = step.title;
+
+        $('#stepBullets').innerHTML = (step.bullets || []).map(([k, v]) =>
+            `<div class="bullet"><span class="bk">${esc(k)}</span><div>${md(v)}</div></div>`).join('');
+
+        $('#stepOps').innerHTML = (step.dbOps || []).map(o =>
+            `<span class="op ${o.op}">${o.op} ${o.table}${o.id ? ' ' + o.id : ''}${o.note ? ' · ' + esc(o.note) : ''}</span>`
+        ).join('');
+
+        let extras = '';
+        if (step.code) {
+            extras += `<div class="codebox"><div class="code-label"><span>${esc(step.code.label)}</span><span>源码</span></div>
+      <pre>${esc(step.code.text)}</pre></div>`;
+        }
+        if (step.payload) {
+            extras += `<div class="codebox"><div class="code-label"><span>${esc(step.payload.label)}</span><span>JSON</span></div>
+      <pre>${esc(JSON.stringify(step.payload.json, null, 2))}</pre></div>`;
+        }
+        $('#stepExtras').innerHTML = extras;
+    }
+
+    /* ---------- 数据库快照 ---------- */
+    function tokenEmptyText(st) {
+        if (!st.instance) return '还没有 token：实例尚未创建';
+        if (st.instance.status === 'APPROVED') return '没有 token：流程已办结，token 全部消费完';
+        if (st.instance.status === 'REJECTED') return '没有 token：流程已终止，token 被清理';
+        return '还没有 token：实例已建，下一步才放置';
+    }
+
+    function renderDb(step) {
+        const st = step.state;
+        const changed = new Set((step.dbOps || []).map(o => o.table + ':' + o.id));
+        const cls = (table, id) => changed.has(table + ':' + id) ? 'flash' : '';
+        const def = cur.def;
+        const badge = s => `<span class="st ${esc(s)}"><i></i>${({
+            RUNNING: '进行中', APPROVED: '已通过', REJECTED: '已驳回',
+            PENDING: '待办', COMPLETED: '已办', CANCELLED: '作废', ACTIVE: 'ACTIVE', WAITING: 'WAITING'
+        })[s] || s}</span>`;
+
+        const inst = st.instance;
+        const instHtml = inst ? `
+    <div class="db-row ${cls('process_instance', inst.id)}">
+      <div class="db-line"><b>${inst.id}</b> ${badge(inst.status)} <span style="color:#94a3b8;font-size:10px">@Version v${inst.version ?? 0}</span></div>
+      <div class="db-line muted">当前：${esc(nodeNameOf(def, inst.currentNodeId))} · ${esc(inst.businessKey)} · ${esc(inst.applicant)}</div>
+      <div class="db-line">${Object.entries(inst.variables || {}).map(([k, v]) =>
+            `<span class="kv">${esc(k)}=${esc(v)}</span>`).join('') || '<span class="muted" style="font-size:10.5px">无流程变量</span>'}</div>
+    </div>` : '<div class="db-empty">尚未创建</div>';
+
+        const tokensHtml = (st.tokens || []).length ? `
+    <table class="mini"><thead><tr><th>token</th><th>node</th><th>状态</th></tr></thead><tbody>
+    ${st.tokens.map(t => `<tr class="${cls('execution', t.id)}">
+      <td><b>${t.id}</b></td><td>${esc(nodeNameOf(def, t.nodeId))}</td><td>${badge(t.status)}</td></tr>`).join('')}
+    </tbody></table>` : `<div class="db-empty">${esc(tokenEmptyText(st))}</div>`;
+
+        const tasksHtml = (st.tasks || []).length ? `
+    <table class="mini"><thead><tr><th>task</th><th>节点</th><th>人</th><th>状态</th></tr></thead><tbody>
+    ${st.tasks.map(t => `<tr class="${cls('task', t.id)}">
+      <td><b>${t.id}</b></td><td>${esc(t.nodeName)}</td><td>${esc(t.assignee)}</td>
+      <td>${t.decision ? badge(t.status) + ' ' + (t.decision === 'APPROVE' ? '✓' : '✕') : badge(t.status)}</td></tr>`).join('')}
+    </tbody></table>` : '<div class="db-empty">还没有待办</div>';
+
+        const recordsHtml = (st.records || []).length ? `
+    <table class="mini"><thead><tr><th>节点</th><th>操作者</th><th>结论</th></tr></thead><tbody>
+    ${st.records.map(r => `<tr class="${cls('approval_record', r.id)}">
+      <td>${esc(r.nodeName)}</td><td>${esc(r.operator)}</td>
+      <td>${r.decision === 'APPROVE' ? '<span style="color:#16a34a;font-weight:700">通过</span>' : '<span style="color:#dc2626;font-weight:700">驳回</span>'}</td>
+    </tr>`).join('')}
+    </tbody></table>` : '<div class="db-empty">还没有审批记录</div>';
+
+        $('#dbBody').innerHTML = `
+    <div class="db-sec"><h4>process_instance <span>运行态</span></h4>${instHtml}</div>
+    <div class="db-sec"><h4>execution <span>执行 token</span></h4>${tokensHtml}</div>
+    <div class="db-sec"><h4>task <span>待办 / 已办</span></h4>${tasksHtml}</div>
+    <div class="db-sec"><h4>approval_record <span>只追加</span></h4>${recordsHtml}</div>`;
+    }
+
+    /* ---------- 播放控制 ---------- */
+    function stopPlay() {
+        if (cur.timer) {
+            clearInterval(cur.timer);
+            cur.timer = null;
+        }
+        $('#play').textContent = '▶ 播放';
+    }
+
+    function togglePlay() {
+        if (cur.timer) {
+            stopPlay();
+            return;
+        }
+        if (cur.idx >= cur.steps.length - 1) cur.idx = 0;
+        $('#play').textContent = '⏸ 暂停';
+        cur.timer = setInterval(() => {
+            if (cur.idx >= cur.steps.length - 1) {
+                stopPlay();
+                return;
+            }
+            cur.idx++;
+            render();
+        }, 1500 / cur.speed);
+    }
+
+    function go(delta) {
+        stopPlay();
+        cur.idx = Math.max(0, Math.min(cur.steps.length - 1, cur.idx + delta));
+        render();
+    }
+
+    function gotoStep(i) {
+        stopPlay();
+        cur.idx = Math.max(0, Math.min(cur.steps.length - 1, i));
+        render();
+    }
+
+    function jumpToNextComplete() {
+        stopPlay();
+        for (let i = cur.idx + 1; i < cur.steps.length; i++) {
+            if (cur.steps[i].phase === 'HTTP 请求') {
+                cur.idx = i;
+                render();
+                return;
+            }
+        }
+        gotoStep(cur.steps.length - 1);
+    }
+
+    function bindControls() {
+        $('#play').onclick = togglePlay;
+        $('#prev').onclick = () => go(-1);
+        $('#next').onclick = () => go(1);
+        $('#first').onclick = () => gotoStep(0);
+        $('#last').onclick = () => gotoStep(cur.steps.length - 1);
+        $('#jump').onclick = jumpToNextComplete;
+        $('#speed').onchange = e => {
+            const wasPlaying = !!cur.timer;
+            stopPlay();
+            cur.speed = Number(e.target.value);
+            if (wasPlaying) togglePlay();
+        };
+        document.addEventListener('keydown', e => {
+            if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+            if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                go(1);
+            } else if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                go(-1);
+            } else if (e.code === 'Space') {
+                e.preventDefault();
+                togglePlay();
+            }
+        });
+    }
+
+    /* =====================================================================
+   6. 会签 / 或签小沙盘
+   ===================================================================== */
+    const sb = {
+        rule: 'ALL',
+        people: [
+            {name: 'tech', st: 'PENDING'},
+            {name: 'finance', st: 'PENDING'},
+            {name: 'legal', st: 'PENDING'}
+        ]
+    };
+
+    function sbOutcome() {
+        const pending = sb.people.filter(p => p.st === 'PENDING').length;
+        const approved = sb.people.filter(p => p.st === 'APPROVE').length;
+        const rejected = sb.people.filter(p => p.st === 'REJECT').length;
+        if (sb.rule === 'ANY') {
+            if (approved > 0) return {
+                status: 'APPROVED',
+                text: '或签：有人通过 → 流程通过，其余待办作废',
+                sub: 'moveToken(next)，实例继续往下走'
+            };
+            if (pending === 0) return {
+                status: 'REJECTED',
+                text: '或签：全部驳回 → 整体驳回',
+                sub: 'cancelPending + terminate(REJECTED)'
+            };
+            return {
+                status: 'RUNNING',
+                text: `等待中：还差 ${pending} 人办理`,
+                sub: '或签只要 1 人通过就放行，不需要等齐'
+            };
+        }
+        if (rejected > 0) return {
+            status: 'REJECTED',
+            text: '会签：任一驳回 → 整体驳回，其余待办作废',
+            sub: 'cancelPending + terminate(REJECTED)'
+        };
+        if (pending === 0) return {
+            status: 'APPROVED',
+            text: '会签：3 人全部通过 → 流程通过',
+            sub: 'moveToken(next)，实例继续往下走'
+        };
+        return {status: 'RUNNING', text: `等待中：还有 ${pending} 人没办`, sub: '会签必须全员通过，任何人没办完都不放行'};
+    }
+
+    function renderSandbox() {
+        $('#sbPeople').innerHTML = sb.people.map(p => `
+    <div class="sb-person">
+      <span class="who">${p.name}
+        <span class="st ${p.st === 'PENDING' ? 'PENDING' : p.st === 'APPROVE' ? 'APPROVED' : p.st === 'REJECT' ? 'REJECTED' : 'CANCELLED'}">
+          <i></i>${p.st === 'PENDING' ? '待办' : p.st === 'APPROVE' ? '通过' : p.st === 'REJECT' ? '驳回' : '作废'}
+        </span>
+      </span>
+      <span class="sb-btns">
+        <button data-p="${p.name}" data-d="APPROVE" ${p.st !== 'PENDING' ? 'disabled' : ''}>通过</button>
+        <button data-p="${p.name}" data-d="REJECT" class="rej" ${p.st !== 'PENDING' ? 'disabled' : ''}>驳回</button>
+      </span>
+    </div>`).join('');
+
+        const out = sbOutcome();
+        $('#sbOut').className = 'sb-out ' + out.status;
+        $('#sbOut').innerHTML = `${esc(out.text)}<small>${esc(out.sub)} · 引擎状态：${out.status === 'RUNNING' ? 'token 仍 WAITING/ACTIVE' : out.status === 'APPROVED' ? '实例 APPROVED' : '实例 REJECTED'}</small>`;
+
+        $('#sbPeople').querySelectorAll('button[data-p]').forEach(b => b.onclick = () => {
+            const p = sb.people.find(x => x.name === b.dataset.p);
+            if (!p || p.st !== 'PENDING') return;
+            p.st = b.dataset.d === 'APPROVE' ? 'APPROVE' : 'REJECT';
+            const o = sbOutcome();
+            if (o.status !== 'RUNNING') sb.people.forEach(x => {
+                if (x.st === 'PENDING') x.st = 'CANCELLED';
+            });
+            renderSandbox();
+        });
+    }
+
+    function bindSandbox() {
+        $('#sbRule').querySelectorAll('button').forEach(b => b.onclick = () => {
+            sb.rule = b.dataset.rule;
+            $('#sbRule').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+            sb.people.forEach(p => p.st = 'PENDING');
+            renderSandbox();
+        });
+        $('#sbReset').onclick = () => {
+            sb.people.forEach(p => p.st = 'PENDING');
+            renderSandbox();
+        };
+        renderSandbox();
+    }
+
+    /* =====================================================================
+   7. 知识页签
+   ===================================================================== */
+    function bindTabs() {
+        document.querySelectorAll('.ktab').forEach(b => b.onclick = () => {
+            document.querySelectorAll('.ktab').forEach(x => x.classList.toggle('on', x === b));
+            document.querySelectorAll('.kpanel').forEach(p => p.classList.toggle('on', p.id === 'k-' + b.dataset.k));
+        });
+    }
+
+    /* =====================================================================
+   8. 启动
+   ===================================================================== */
+    function init() {
+        // 让场景默认使用定义里的完整变量（简单校验）
+        buildRail();
+        bindControls();
+        bindTabs();
+        bindSandbox();
+        selectScenario('leave5');
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+</script>
+<style>
+    svg .edge {
+        stroke: #c3ccdd;
+        stroke-width: 1.6
+    }
+
+    svg .edge.done {
+        stroke: #86c7a4;
+        stroke-width: 2
+    }
+
+    svg .edge.current {
+        stroke: #4f46e5;
+        stroke-width: 2.4;
+        stroke-dasharray: 7 5;
+        animation: dashmove .7s linear infinite
+    }
+
+    @keyframes dashmove {
+        to {
+            stroke-dashoffset: -24
+        }
+    }
+
+    svg .nname {
+        font-size: 12.5px;
+        font-weight: 650;
+        fill: #1e293b
+    }
+
+    svg .ntype {
+        font-size: 9.5px;
+        fill: #94a3b8
+    }
+
+    svg .node.processing rect {
+        animation: nodepulse 1.5s ease-in-out infinite
+    }
+
+    @keyframes nodepulse {
+        0%, 100% {
+            filter: drop-shadow(0 0 0 rgba(79, 70, 229, 0))
+        }
+        50% {
+            filter: drop-shadow(0 0 7px rgba(79, 70, 229, .55))
+        }
+    }
+
+    svg .tokenChip rect {
+        stroke: #fff;
+        stroke-width: 1.5
+    }
+
+    svg .tchip {
+        font-size: 9px;
+        fill: #fff;
+        font-weight: 700;
+        font-family: Consolas, monospace
+    }
+
+    svg .elabel {
+        font-size: 9.5px;
+        fill: #64748b;
+        paint-order: stroke;
+        stroke: #fbfcff;
+        stroke-width: 3px
+    }
+</style>
+</body>
+</html>

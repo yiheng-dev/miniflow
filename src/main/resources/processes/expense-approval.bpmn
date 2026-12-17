@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             xmlns:camunda="http://camunda.org/schema/1.0/bpmn"
+             xmlns:miniflow="http://miniflow/form"
+             targetNamespace="http://miniflow">
+  <process id="expense-bpmn" name="报销审批（BPMN 并行）">
+    <!-- 发起表单：报销金额 -->
+    <extensionElements>
+      <miniflow:formField key="amount" label="报销金额（元）" type="number" required="true" min="0" placeholder="例如 800"/>
+    </extensionElements>
+
+    <startEvent id="start" name="提交报销"/>
+    <userTask id="managerApprove" name="经理审批" camunda:assignee="manager"/>
+    <parallelGateway id="fork" name="并行会审"/>
+    <userTask id="financeApprove" name="财务审批" camunda:assignee="finance"/>
+    <userTask id="auditApprove" name="审计复核" camunda:assignee="audit"/>
+    <parallelGateway id="join" name="并行汇合"/>
+    <exclusiveGateway id="bigCheck" name="是否超过5000元" default="flow-normal"/>
+    <userTask id="bossApprove" name="总监审批" camunda:assignee="boss"/>
+    <endEvent id="end" name="结束"/>
+
+    <sequenceFlow id="f1" sourceRef="start" targetRef="managerApprove"/>
+    <sequenceFlow id="f2" sourceRef="managerApprove" targetRef="fork"/>
+    <sequenceFlow id="f3" sourceRef="fork" targetRef="financeApprove"/>
+    <sequenceFlow id="f4" sourceRef="fork" targetRef="auditApprove"/>
+    <sequenceFlow id="f5" sourceRef="financeApprove" targetRef="join"/>
+    <sequenceFlow id="f6" sourceRef="auditApprove" targetRef="join"/>
+    <sequenceFlow id="f7" sourceRef="join" targetRef="bigCheck"/>
+    <!-- 大额（>5000）才需总监终审，否则直接结束 -->
+    <sequenceFlow id="f8" sourceRef="bigCheck" targetRef="bossApprove">
+      <conditionExpression>amount &gt; 5000</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="flow-normal" sourceRef="bigCheck" targetRef="end"/>
+    <sequenceFlow id="f9" sourceRef="bossApprove" targetRef="end"/>
+  </process>
+</definitions>

@@ -1,0 +1,14 @@
+{
+  "key": "purchase-countersign",
+  "name": "采购会签流程",
+  "form": [
+    { "key": "amount", "label": "采购金额（元）", "type": "number", "required": true, "min": 0, "placeholder": "例如 20000" }
+  ],
+  "startNodeId": "start",
+  "nodes": [
+    { "id": "start", "name": "发起采购", "type": "START", "next": "dept" },
+    { "id": "dept", "name": "部门审批", "type": "APPROVAL", "assignee": "dept", "next": "countersign" },
+    { "id": "countersign", "name": "三方会签", "type": "APPROVAL", "assignees": ["tech", "finance", "legal"], "completeRule": "ALL", "next": "end" },
+    { "id": "end", "name": "结束", "type": "END", "next": null }
+  ]
+}
